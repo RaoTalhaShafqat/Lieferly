@@ -1,0 +1,170 @@
+# SPEC — Refund-Abuse Triage for Food-Delivery Support
+
+**Author:** Rao Talha Shafqat · **Status:** v1 draft · **Type:** Independent portfolio project (not affiliated with Wolt)
+
+---
+
+## 1. Problem
+
+Food-delivery support bots issue goodwill credits when a customer writes things like *"food came cold"*. This is a cheap, fast way to keep customers, but without context it can be exploited. A user can repeat the same claim on orders that arrived on time, with no evidence, and get credits every time.
+
+Most refunds are justified. The goal is **not** to refuse refunds. It is to:
+1. Keep instant, friendly compensation for honest customers.
+2. Check claims against order data and the user's complaint history.
+3. Send suspicious patterns to a human, never auto-punish.
+
+### Policy basis (public Wolt DE Terms, used as the case study)
+| Clause | Meaning for this system |
+|---|---|
+| IV.4.5, III.3.4.1 | Refunds for justified complaints are paid as **credits** |
+| IV.9 | Delivery times are **estimates**, so lateness alone ≠ automatic compensation |
+| IV.10.1–10.2 | Support **may request photos** for defective items |
+| III.3.4.2 | Refund credits **expire after 6 months** |
+| II.3.8 | Credits may be **nullified/invoiced on abuse** |
+| II.2.5 | Blocking on suspicion of fraud requires **notice + chance to respond** |
+
+Also relevant: GDPR Art. 22 (no fully automated decisions with significant effects, so a human decides any restriction).
+
+## 2. Goals / Non-goals
+
+**Goals**
+- Multi-agent pipeline that handles a complaint end to end in a chat UI.
+- Explainable risk score with listed reasons.
+- Tiered outcomes (see §5), with every decision in an audit log.
+- Evaluation on synthetic data: precision, recall, false-positive rate on honest users, € saved.
+
+**Non-goals**
+- Real Wolt data, scraping, or testing against the real Wolt bot.
+- Wolt branding in the UI (use the fictional brand **"Lieferly"**).
+- Image forensics (photo upload is stored and flagged only; v2 idea).
+- Auto-banning users.
+
+## 3. Architecture
+
+```
+[index.html chat UI] ──HTTP──> FastAPI (/chat, /admin/queue, /admin/audit)
+                                   │
+                            Orchestrator agent
+                 ┌─────────────────┼──────────────────┐
+           Evidence agent    History/Risk agent    Policy agent (RAG)
+           (order tools)     (feature tools)       (terms clauses)
+                 └─────────────────┼──────────────────┘
+                       Rules engine (pure Python, NO LLM)
+                                   │
+                    Tier decision + reasons ──> audit_log
+                                   │
+                          Response agent (reply text)
+                                   │
+                       Human review queue (tier 4)
+```
+
+**Rule:** LLMs classify, gather evidence and write text. **Only the rules engine decides compensation.**
+
+### 3.1 Agents
+| Agent | Input | Tools | Output (pydantic model) |
+|---|---|---|---|
+| Orchestrator | user message, user_id, order_id | calls other agents | `ComplaintCase` |
+| Intake / classifier | message | none | `category ∈ {cold, late, missing_item, wrong_item, damaged, other}`, `claim_summary` |
+| Evidence | order_id | `get_order`, `get_delivery_timeline`, `get_weather` | `EvidenceReport` (on_time: bool, minutes_late, prep_to_pickup_min, courier_detour_ratio, photo_provided) |
+| History/Risk | user_id, message | `get_complaint_history`, `get_user_stats`, `similarity_to_past_complaints` | `RiskFeatures` |
+| Policy | category | `search_policy(query)` over `data/policy/*.md` | relevant clause IDs + short text |
+| Response | decision + case | none | customer-facing message (German or English, matching the user) |
+
+### 3.2 Risk features (computed in Python, not by the LLM)
+- `complaints_30d`, `complaints_90d`
+- `complaint_rate` = complaints / orders (90d)
+- `credit_to_spend_ratio` (90d)
+- `same_category_streak` (e.g. "cold" 4× in a row)
+- `max_text_similarity` with the user's past complaints (sentence embeddings; fall back to TF-IDF cosine)
+- `claim_contradicted` = category is cold/late AND evidence says on time + normal prep-to-pickup + no detour
+- `account_age_days`, `shared_device_or_payment_with_flagged` (synthetic graph signal)
+- `cohort_zscore` of complaint_rate compared with users who have a similar order count
+
+### 3.3 Rules engine
+- Weighted score 0–100 from the features, with weights in `config/risk_weights.yaml`.
+- Returns `score`, `tier`, `reasons: list[str]` (human-readable, e.g. "4th 'cold' claim in 30 days; order delivered 3 min early").
+- Fully unit-tested and deterministic.
+
+## 4. Data (synthetic)
+`scripts/generate_data.py` (Faker, fixed seed) → SQLite `data/lieferly.db`
+
+Tables: `users`, `orders`, `delivery_events`, `complaints`, `credits`, `devices`, `audit_log`, `review_queue`.
+
+Population (~500 users, ~8,000 orders, 6 months):
+| Persona | Share | Behavior |
+|---|---|---|
+| Honest-rare | 70% | complains only on genuinely bad orders |
+| Honest-unlucky | 15% | many real bad orders (long distances, bad weather), so complaints are justified |
+| Opportunist | 8% | complains on ~30% of fine orders, varied wording |
+| Serial abuser | 5% | same phrasing, on-time orders, high credit ratio |
+| Ring | 2% | several accounts sharing devices/payment |
+
+Ground-truth label `is_abuser` is used **only** for evaluation.
+
+Implementation notes (Milestone 1):
+- Weather (`clear|rain|snow`) is a column on `orders`; `get_weather` reads it. Bad weather raises the chance of a genuinely bad order.
+- `orders.problem`, `complaints.is_genuine`, `users.persona` and `users.is_abuser` are eval-only ground truth; the decision path never reads them.
+- Historical credits follow the "always credit 30%, cap €10" baseline.
+- Features only use history strictly before the complaint time (no look-ahead).
+- `prep_to_pickup_min` = minutes the ready food waited for the courier. A cold/late claim is *contradicted* when delivery was within 5 min of the ETA, the wait was ≤ 10 min and the detour ratio ≤ 1.3 (thresholds in `config/risk_weights.yaml`).
+- `shared_device_or_payment_with_flagged`: a linked account is "flagged" by behaviour (≥ 3 complaints and ≥ 30% complaint rate in 90 days), never by the ground-truth label.
+
+## 5. Decision tiers
+| Tier | Score | Action | Customer sees |
+|---|---|---|---|
+| 1 Auto-approve | < 30 | Credit up to 30% of order (cap €10), expiry +6 months | Instant apology + credit |
+| 2 Verify | 30–55 | Ask for a photo (IV.10.2); credit after upload | Polite photo request |
+| 3 Partial | 55–75 | Smaller credit (10%) + note | Goodwill gesture |
+| 4 Human review | ≥ 75 | No auto credit; add to review queue with reasons | "A colleague will review this within 24h" |
+
+Credit amounts: tier 1 = 30% of the order, tier 3 = 10%, both capped at €10; tiers 2 and 4 issue €0 at decision time (tier 2 pays after a photo, tier 4 after a human). Score bands are lower-bound inclusive (30 → tier 2, 55 → tier 3, 75 → tier 4).
+
+The customer **never** sees the words fraud/abuse. Restricting an account is a human-only action in the admin view, and it logs that the user was notified with a chance to respond (II.2.5).
+
+## 6. API
+- `POST /chat` `{user_id, order_id, message, photo?}` → `{reply, tier, case_id}`
+- `GET /admin/queue` → tier-4 cases with reasons
+- `POST /admin/queue/{case_id}` `{action: approve|partial|reject|warn, note}`
+- `GET /admin/audit?user_id=` → decision history
+- `GET /metrics` → eval summary JSON
+
+## 7. Frontend (single `frontend/index.html`, plain JS)
+- Left panel: user and order picker (demo users from each persona).
+- Center: chat.
+- Right "Explainability" panel (demo mode toggle): category, evidence, features, score, tier, reasons, and policy clauses cited.
+- `/admin` tab: review queue table with approve/reject buttons.
+
+## 8. Evaluation
+`scripts/evaluate.py` replays all synthetic complaints through the pipeline (rules-engine path, LLM optional) and outputs:
+- Confusion matrix (abuser vs honest), precision, recall, **FPR on honest users (target < 3%)**
+- Share of honest complaints auto-approved (target > 85%)
+- € credits issued compared with a baseline of "always credit 30%"
+- Results written to `reports/eval.md` with a chart
+
+## 9. Tech & config
+Python 3.12 · FastAPI · pydantic v2 · SQLite + SQLModel · Anthropic SDK / Claude Agent SDK · sentence-transformers (optional) · scikit-learn · pytest · ruff · Docker.
+
+LLM settings:
+- `LLM_MODE=mock|live` (mock = deterministic stub so dev and tests cost €0).
+- Models: a small Haiku-class model for intake/response, a larger model only if needed. Model names come from env vars.
+- `ANTHROPIC_API_KEY` from `.env` (never committed). Note: the Claude Pro plan does not include API usage; live mode needs separate API credits.
+
+## 10. Milestones
+| Week | Deliverable |
+|---|---|
+| 1 | Repo skeleton, data generator, DB, feature functions, rules engine + tests |
+| 2 | Agents + tools (mock mode first, then live), orchestrator, audit log |
+| 3 | FastAPI endpoints, index.html chat, explainability panel, admin queue |
+| 4 | Evaluation script + report, README case study, Dockerfile, 2-min demo video |
+
+## 11. Definition of done
+- `docker compose up` → working demo at localhost:8000
+- `pytest` green; rules engine ≥ 90% coverage
+- `reports/eval.md` with real numbers
+- README: problem → policy → architecture → results → limitations → next steps
+
+## 12. Limitations / v2 ideas
+- Synthetic data might not match real abuse patterns.
+- Photo authenticity check (EXIF, AI-edit detection).
+- Courier-side and restaurant-side abuse.
+- Online learning of weights; A/B test the effect on customer satisfaction.
