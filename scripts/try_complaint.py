@@ -6,8 +6,8 @@
     LLM_MODE=live python scripts/try_complaint.py                     # real Claude calls
 
 It works on a temporary COPY of data/lieferly.db, so your database is never
-changed. Live mode needs ANTHROPIC_API_KEY in .env and costs a few cents per
-run (5 small-model calls).
+changed. Live mode needs ANTHROPIC_API_KEY in .env and costs a small amount per
+run (5 small-model calls; check the usage page in the Claude Console).
 
 The script picks a demo customer by persona. Reading the persona is fine
 here (it's a demo tool); the app itself never reads it.
@@ -18,7 +18,7 @@ import json
 import shutil
 import sys
 import tempfile
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -54,6 +54,15 @@ def main() -> None:
     parser.add_argument("--user", type=int, help="use this user id instead of a persona")
     parser.add_argument("--message", help="complaint text (default depends on persona)")
     parser.add_argument("--photo", action="store_true", help="pretend a photo was attached")
+    # The synthetic data ends on 1 Nov 2026. Using the real clock would let the
+    # 90-day history window slide away from the data, so results would change
+    # from day to day. A fixed demo clock keeps every run reproducible.
+    parser.add_argument(
+        "--now",
+        default="2026-11-02T12:00:00+00:00",
+        type=datetime.fromisoformat,
+        help="the time the complaint is made (default: the day after the data ends)",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -83,7 +92,7 @@ def main() -> None:
                 user_id=user_id, order_id=order_id, message=message,
                 photo_provided=args.photo,
             )  # fmt: skip
-            case = handle_complaint(session, llm, request, datetime.now(UTC))
+            case = handle_complaint(session, llm, request, args.now)
         engine.dispose()
 
     print(f"mode: {case.llm_mode}   user {user_id}   order {order_id}")
