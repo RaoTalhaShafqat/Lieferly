@@ -1,8 +1,9 @@
-# Runtime (Milestone 1)
+# Runtime
 pydantic>=2.7
 sqlmodel>=0.0.22
 faker>=30.0
 pyyaml>=6.0
+anthropic>=2.15  # official Claude SDK; only imported when LLM_MODE=live
 scikit-learn>=1.5
 
 # Dev
