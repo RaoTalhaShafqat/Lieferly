@@ -1,0 +1,868 @@
+<title>Lieferly Milestone 1 Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky table of contents on the left, one readable column of prose on the right; code and tables may scroll sideways inside their own boxes. */
+:root {
+  --bg: #f6f8f8;
+  --surface: #ffffff;
+  --sunken: #eaf0ef;
+  --fg: #17211f;
+  --muted: #55625f;
+  --line: #d3dcda;
+  --accent: #0b6e63;
+  --accent-soft: #d5ece8;
+  --code-bg: #eef3f2;
+  --t1: #1f7a3a; --t1-bg: #dff1e4;
+  --t2: #8a6100; --t2-bg: #fbefcf;
+  --t3: #b24d0c; --t3-bg: #fde3d2;
+  --t4: #b3261e; --t4-bg: #fadad7;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101615; --surface: #161e1c; --sunken: #1c2624; --fg: #e3ebe9; --muted: #9aaba7;
+    --line: #2c3a37; --accent: #5cc7b8; --accent-soft: #173a35; --code-bg: #1a2321;
+    --t1: #7fd69a; --t1-bg: #17331f; --t2: #e8c060; --t2-bg: #3a2f10;
+    --t3: #f2a06a; --t3-bg: #3d2414; --t4: #f28b82; --t4-bg: #3f1b18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101615; --surface: #161e1c; --sunken: #1c2624; --fg: #e3ebe9; --muted: #9aaba7;
+  --line: #2c3a37; --accent: #5cc7b8; --accent-soft: #173a35; --code-bg: #1a2321;
+  --t1: #7fd69a; --t1-bg: #17331f; --t2: #e8c060; --t2-bg: #3a2f10;
+  --t3: #f2a06a; --t3-bg: #3d2414; --t4: #f28b82; --t4-bg: #3f1b18;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.shell { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 3rem; }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } }
+
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; max-height: 100vh; overflow-y: auto; padding-block: 2rem; font-size: 0.875rem; }
+nav.toc p { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; color: var(--muted); margin: 0 0 0.5rem; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: toc; }
+nav.toc li { counter-increment: toc; }
+nav.toc a { display: flex; gap: 0.5rem; padding: 4px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }
+nav.toc a::before { content: counter(toc); font-family: var(--font-mono); color: var(--muted); min-width: 1.4em; font-size: 0.8rem; padding-top: 1px; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--accent-soft); outline: none; }
+
+main { min-width: 0; padding-block: 2.5rem 0; }
+header.intro { padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.eyebrow { font-family: var(--font-display); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 0.5rem; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 1rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.65rem; margin: 3.5rem 0 1rem; padding-top: 1rem; scroll-margin-top: 1rem; }
+h2 .num { font-family: var(--font-mono); font-size: 0.95rem; color: var(--accent); font-weight: 500; margin-right: 0.6rem; vertical-align: 0.2em; }
+h3 { font-size: 1.2rem; margin: 2.2rem 0 0.6rem; }
+h4 { font-size: 1rem; margin: 1.6rem 0 0.4rem; }
+p, ul, ol { max-width: 70ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.35rem; }
+a { color: var(--accent); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 62ch; }
+strong { font-weight: 600; }
+
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.2rem; max-width: 100%; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+pre .c { color: var(--muted); font-style: italic; }
+.file-tag { display: inline-block; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin: 0 0 0.3rem; }
+
+.table-wrap { overflow-x: auto; margin: 0 0 1.4rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.03em; background: var(--sunken); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 0.85rem; }
+td code { white-space: nowrap; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--surface); padding: 0.9rem 1.1rem; margin: 0 0 1.4rem; max-width: 72ch; border-radius: 0 8px 8px 0; }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+.callout .label { font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.25rem; }
+.callout.warn { border-left-color: var(--t3); }
+.callout.warn .label { color: var(--t3); }
+
+.check { list-style: none; padding-left: 0; }
+.check li { padding-left: 1.7rem; position: relative; }
+.check li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: 1rem; height: 1rem; border: 1.5px solid var(--accent); border-radius: 3px; }
+
+.pill { display: inline-block; font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; padding: 0.1rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.t1 { color: var(--t1); background: var(--t1-bg); }
+.t2 { color: var(--t2); background: var(--t2-bg); }
+.t3 { color: var(--t3); background: var(--t3-bg); }
+.t4 { color: var(--t4); background: var(--t4-bg); }
+
+.stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
+.tech { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; min-width: 0; }
+.tech h4 { margin: 0 0 0.2rem; font-size: 1.02rem; }
+.tech .role { font-size: 0.78rem; font-family: var(--font-mono); color: var(--accent); margin: 0 0 0.5rem; }
+.tech p { font-size: 0.9rem; margin: 0 0 0.5rem; }
+.tech p:last-child { margin: 0; }
+
+.tree { font-size: 0.82rem; }
+.tree .dim { color: var(--muted); }
+.tree .new { color: var(--accent); font-weight: 500; }
+
+pre.mermaid { background: var(--surface); text-align: center; }
+
+/* Calculator */
+.calc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem; margin: 0 0 1.5rem; }
+.calc-top { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+.calc-top span { font-size: 0.85rem; color: var(--muted); margin-right: 0.2rem; }
+button { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.8rem; border-radius: 6px; border: 1px solid var(--line); background: var(--sunken); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 4.2rem 4rem; gap: 0.8rem; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+.row label { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.row input[type="range"] { width: 100%; accent-color: var(--accent); }
+.row .val { font-family: var(--font-mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.row .pts { font-family: var(--font-mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.row .pts.on { color: var(--fg); font-weight: 500; }
+.row.head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-family: var(--font-display); padding-top: 0; }
+@media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) 3.6rem 3.4rem; } .row input[type="range"], .row input[type="checkbox"] { grid-column: 1 / -1; grid-row: 2; } .row.head .h-input { display: none; } }
+.result { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin-top: 1rem; padding-top: 0.5rem; }
+.result .big { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.result .lab { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-display); }
+.result .pill { font-size: 0.95rem; padding: 0.25rem 0.8rem; }
+.total-in { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
+.total-in input { width: 5.5rem; font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+#reasons { margin-top: 0.8rem; font-size: 0.88rem; color: var(--muted); }
+#reasons ol { margin: 0.3rem 0 0; }
+
+footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#big-picture">The big picture</a></li>
+    <li><a href="#stack">Technology stack</a></li>
+    <li><a href="#repo-map">Repository map</a></li>
+    <li><a href="#project-files">Project setup files</a></li>
+    <li><a href="#models">app/models.py</a></li>
+    <li><a href="#db">app/db.py</a></li>
+    <li><a href="#generator">scripts/generate_data.py</a></li>
+    <li><a href="#features">app/features.py</a></li>
+    <li><a href="#config">Weights and config</a></li>
+    <li><a href="#engine">app/rules/engine.py</a></li>
+    <li><a href="#calculator">Try the scoring</a></li>
+    <li><a href="#tests">The tests</a></li>
+    <li><a href="#results">Results on real data</a></li>
+    <li><a href="#bugs">Bugs we hit</a></li>
+    <li><a href="#verify">Cross-check it yourself</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="intro">
+  <p class="eyebrow">Lieferly · Milestone 1 walkthrough</p>
+  <h1>Lieferly Milestone 1 Guide</h1>
+  <p class="lede">What every file does, why it exists, and how to check it yourself. Read it with the code open beside it. Line numbers refer to the code as of commit <code>e43a588</code>.</p>
+</header>
+
+<!-- 1 ------------------------------------------------------------------ -->
+<h2 id="big-picture"><span class="num">01</span>The big picture</h2>
+<p>Milestone 1 builds the part of the system that has <strong>no AI in it at all</strong>. That's on purpose: the rule "LLMs never decide money" means the decision logic must exist and be tested before any agent is added.</p>
+<p>There are four pieces, and data flows through them in this order:</p>
+<ol>
+  <li><strong>Data generator</strong> (<code>scripts/generate_data.py</code>) invents 500 customers, their orders and their complaints, and saves them in a SQLite file.</li>
+  <li><strong>Evidence</strong> (<code>build_evidence</code> in <code>app/features.py</code>) looks at one order's delivery timeline: was it late? did the food wait for the courier? did the courier take a detour?</li>
+  <li><strong>Features</strong> (<code>compute_features</code> in <code>app/features.py</code>) look at the customer's history: how often they complain, whether their messages are copy-pasted, whether they share a phone with a suspicious account.</li>
+  <li><strong>Rules engine</strong> (<code>decide</code> in <code>app/rules/engine.py</code>) turns evidence + features into a score from 0 to 100, picks a tier, and decides the credit.</li>
+</ol>
+
+<pre class="mermaid">
+flowchart LR
+  G["scripts/generate_data.py"] -->|writes| DB[("data/lieferly.db")]
+  DB -->|"order + timeline"| E["build_evidence()"]
+  DB -->|"history before the complaint"| F["compute_features()"]
+  E --> F
+  E --> R["decide()"]
+  F --> R
+  Y["config/risk_weights.yaml"] --> R
+  R --> D["Decision: score, tier, credit, reasons"]
+</pre>
+
+<p>In Milestone 2, AI agents will sit in front of this: an intake agent will read the customer's message and guess the category ("cold", "late"...), and a response agent will write the reply. But they will only <em>call</em> these functions. They can't change the score.</p>
+
+<h3>The four tiers</h3>
+<div class="table-wrap"><table>
+  <tr><th>Tier</th><th class="num">Score</th><th>What happens</th><th>Credit now</th></tr>
+  <tr><td><span class="pill t1">1 Auto-approve</span></td><td class="num">0 – 29.9</td><td>Instant apology and credit</td><td>30% of the order, max €10</td></tr>
+  <tr><td><span class="pill t2">2 Verify</span></td><td class="num">30 – 54.9</td><td>Ask for a photo (policy IV.10.2)</td><td>€0 until the photo arrives</td></tr>
+  <tr><td><span class="pill t3">3 Partial</span></td><td class="num">55 – 74.9</td><td>Smaller goodwill credit</td><td>10% of the order, max €10</td></tr>
+  <tr><td><span class="pill t4">4 Human review</span></td><td class="num">75 – 100</td><td>Goes to the review queue</td><td>€0, a person decides</td></tr>
+</table></div>
+
+<!-- 2 ------------------------------------------------------------------ -->
+<h2 id="stack"><span class="num">02</span>Technology stack</h2>
+<p>Everything installed so far is in <code>requirements.txt</code>. FastAPI and the Anthropic SDK are in the spec but aren't installed yet; they arrive in Milestones 2 and 3.</p>
+
+<div class="stack">
+  <div class="tech">
+    <h4>Python 3.12+</h4>
+    <p class="role">the language</p>
+    <p>Your machine runs 3.14, but the code only uses features up to 3.12, so it runs on either. <code>pyproject.toml</code> says <code>requires-python = "&gt;=3.12"</code>.</p>
+    <p>Newer features used: <code>int | None</code> type hints, <code>match</code>/<code>case</code>, <code>StrEnum</code>, <code>datetime.UTC</code>.</p>
+  </div>
+  <div class="tech">
+    <h4>venv + pip</h4>
+    <p class="role">isolated install</p>
+    <p><code>.venv/</code> is a private copy of Python just for this project, so packages don't clash with the rest of your system. <code>pip install -r requirements.txt</code> fills it.</p>
+    <p>Activate it with <code>source .venv/bin/activate</code> before running anything.</p>
+  </div>
+  <div class="tech">
+    <h4>pydantic v2</h4>
+    <p class="role">validated data objects</p>
+    <p>You describe a shape with type hints, and pydantic checks every value when the object is created. <code>RiskFeatures(complaint_rate=-1, ...)</code> raises an error because of <code>ge=0</code>.</p>
+    <p>Used for: <code>EvidenceReport</code>, <code>RiskFeatures</code>, <code>Decision</code>, and the YAML config.</p>
+  </div>
+  <div class="tech">
+    <h4>SQLModel</h4>
+    <p class="role">database tables as Python classes</p>
+    <p>Built on top of pydantic and SQLAlchemy. A class with <code>table=True</code> becomes a SQLite table; each attribute becomes a column. You query with <code>select(Order).where(...)</code> instead of writing SQL strings.</p>
+  </div>
+  <div class="tech">
+    <h4>SQLAlchemy</h4>
+    <p class="role">what SQLModel runs on</p>
+    <p>Installed automatically with SQLModel. We use it directly for a few things: <code>Engine</code> (the connection), <code>func.count()</code> and <code>or_()</code> in queries, and <code>inspect()</code> in a test.</p>
+  </div>
+  <div class="tech">
+    <h4>SQLite</h4>
+    <p class="role">the database</p>
+    <p>A whole database in one file (<code>data/lieferly.db</code>, about 4 MB). It's built into Python, so there's no server to install. Tests use an in-memory SQLite database that vanishes when they finish.</p>
+  </div>
+  <div class="tech">
+    <h4>Faker</h4>
+    <p class="role">fake names</p>
+    <p>Generates realistic German names for the fake customers. Seeded with the same number as everything else, so names are the same on every run.</p>
+  </div>
+  <div class="tech">
+    <h4>PyYAML</h4>
+    <p class="role">reads the weights file</p>
+    <p><code>yaml.safe_load</code> turns <code>config/risk_weights.yaml</code> into a Python dict, which pydantic then validates. "safe" means it can't run code hidden in the file.</p>
+  </div>
+  <div class="tech">
+    <h4>scikit-learn</h4>
+    <p class="role">text similarity</p>
+    <p>We only use two pieces: <code>TfidfVectorizer</code> (turns text into number vectors) and <code>cosine_similarity</code> (measures how alike two vectors are). This detects copy-pasted complaints.</p>
+  </div>
+  <div class="tech">
+    <h4>pytest + pytest-cov</h4>
+    <p class="role">tests and coverage</p>
+    <p>pytest finds every function named <code>test_*</code> in <code>tests/</code> and runs it. pytest-cov reports which lines of the app the tests actually executed.</p>
+  </div>
+  <div class="tech">
+    <h4>ruff</h4>
+    <p class="role">linter + formatter</p>
+    <p><code>ruff check</code> finds mistakes and style problems (unused imports, unsorted imports, too-long lines). <code>ruff format</code> rewrites spacing so every file looks the same.</p>
+  </div>
+  <div class="tech">
+    <h4>git</h4>
+    <p class="role">version history</p>
+    <p>Two commits so far. <code>.gitignore</code> keeps the venv, the database and <code>.env</code> (your future API key) out of git.</p>
+  </div>
+</div>
+
+<!-- 3 ------------------------------------------------------------------ -->
+<h2 id="repo-map"><span class="num">03</span>Repository map</h2>
+<p>Highlighted files have real code. The rest are empty placeholders so the folder layout already matches <code>CLAUDE.md</code>.</p>
+<pre class="tree"><code>Lieferly/
+├── <span class="new">app/</span>
+│   ├── __init__.py            <span class="dim"># empty: marks "app" as a Python package</span>
+│   ├── <span class="new">models.py</span>              <span class="dim"># the 8 tables + 3 data shapes (190 lines)</span>
+│   ├── <span class="new">db.py</span>                  <span class="dim"># opens the SQLite database (27 lines)</span>
+│   ├── <span class="new">features.py</span>            <span class="dim"># evidence + risk features (279 lines)</span>
+│   ├── rules/
+│   │   ├── <span class="new">config.py</span>          <span class="dim"># loads + checks the YAML weights (96 lines)</span>
+│   │   └── <span class="new">engine.py</span>          <span class="dim"># score → tier → credit (132 lines)</span>
+│   ├── agents/                <span class="dim"># empty until Milestone 2</span>
+│   └── tools/                 <span class="dim"># empty until Milestone 2</span>
+├── config/
+│   └── <span class="new">risk_weights.yaml</span>      <span class="dim"># every number that decides money (70 lines)</span>
+├── scripts/
+│   └── <span class="new">generate_data.py</span>       <span class="dim"># builds data/lieferly.db (509 lines)</span>
+├── tests/
+│   ├── <span class="new">conftest.py</span>            <span class="dim"># shared test fixtures</span>
+│   ├── <span class="new">test_engine.py</span>         <span class="dim"># 19 test functions</span>
+│   ├── <span class="new">test_features.py</span>       <span class="dim"># 22 test functions</span>
+│   └── <span class="new">test_generate_data.py</span>  <span class="dim"># 13 test functions</span>
+├── data/
+│   ├── lieferly.db            <span class="dim"># generated, NOT in git</span>
+│   └── policy/                <span class="dim"># policy texts, Milestone 2</span>
+├── frontend/  reports/        <span class="dim"># empty until Milestones 3 and 4</span>
+├── <span class="new">requirements.txt  pyproject.toml  .gitignore  .env.example</span>
+├── README.md  SPEC.md  CLAUDE.md
+└── docs/milestone1-guide.html <span class="dim"># this page (not committed)</span></code></pre>
+
+<!-- 4 ------------------------------------------------------------------ -->
+<h2 id="project-files"><span class="num">04</span>Project setup files</h2>
+
+<h3>requirements.txt</h3>
+<p>The list of packages pip installs. Each line is a name plus a minimum version, like <code>pydantic&gt;=2.7</code>. It's split into "Runtime" (what the app needs) and "Dev" (what you need to test and lint).</p>
+
+<h3>pyproject.toml</h3>
+<p>One settings file that several tools read:</p>
+<ul>
+  <li><code>[project]</code>: name, version, and <code>requires-python = "&gt;=3.12"</code>.</li>
+  <li><code>[tool.ruff]</code>: lines up to 100 characters; check code as Python 3.12. The <code>select</code> list turns on rule groups: <code>E</code>/<code>F</code> (basic errors), <code>I</code> (import order), <code>B</code> (common bugs), <code>UP</code> (use modern syntax), <code>SIM</code> (simplify).</li>
+  <li><code>[tool.pytest.ini_options]</code>: tests live in <code>tests/</code>; <code>pythonpath = ["."]</code> lets tests write <code>import app</code> and <code>import scripts.generate_data</code>; <code>-q</code> keeps the output short.</li>
+</ul>
+
+<h3>.gitignore</h3>
+<p>Files git should never track: <code>.venv/</code>, caches, <code>.env</code> (secrets), <code>data/*.db</code> (anyone can regenerate it), and <code>*:Zone.Identifier</code>. Those are tags Windows adds to files downloaded into WSL; they're harmless, but they shouldn't be in the repo.</p>
+
+<h3>.env.example</h3>
+<p>A template of the settings the app will read: <code>LLM_MODE</code> (mock or live), the two model names, an empty <code>ANTHROPIC_API_KEY</code>, and <code>DB_PATH</code>. You copy it to <code>.env</code> and fill it in. The real <code>.env</code> is gitignored so your key never gets committed (hard rule 5).</p>
+
+<!-- 5 ------------------------------------------------------------------ -->
+<h2 id="models"><span class="num">05</span>app/models.py: the shapes of all data</h2>
+<p>This file has no logic. It only defines what data looks like. It has three parts.</p>
+
+<h3>Part 1: two enums</h3>
+<p><code>Category</code> (cold, late, missing_item, wrong_item, damaged, other) and <code>Persona</code> (the 5 customer types). They're <code>StrEnum</code>s, which means <code>Category.COLD == "cold"</code> is <code>True</code>. That's handy because the database stores plain strings.</p>
+
+<h3>Part 2: eight database tables</h3>
+<p>Every class with <code>table=True</code> becomes a table. <code>Field(primary_key=True)</code> marks the ID column; <code>Field(foreign_key="users.id")</code> says "this column points at a row in <code>users</code>"; <code>index=True</code> makes lookups on that column fast.</p>
+<div class="table-wrap"><table>
+  <tr><th>Table</th><th>One row is…</th><th>Important columns</th></tr>
+  <tr><td><code>users</code></td><td>a customer</td><td><code>language</code> (de/en), <code>signup_at</code>, <code>persona</code>*, <code>is_abuser</code>*</td></tr>
+  <tr><td><code>orders</code></td><td>one delivery</td><td><code>total_eur</code>, <code>distance_km</code>, <code>route_km</code>, <code>weather</code>, <code>promised_at</code>, <code>delivered_at</code>, <code>problem</code>*</td></tr>
+  <tr><td><code>delivery_events</code></td><td>one step of a delivery</td><td><code>event</code> = placed / ready / picked_up / delivered, and <code>at</code> (when)</td></tr>
+  <tr><td><code>complaints</code></td><td>one complaint</td><td><code>category</code>, <code>text</code>, <code>photo_provided</code>, <code>created_at</code>, <code>is_genuine</code>*</td></tr>
+  <tr><td><code>credits</code></td><td>money given back</td><td><code>amount_eur</code>, <code>issued_at</code>, <code>expires_at</code> (+6 months)</td></tr>
+  <tr><td><code>devices</code></td><td>a user ↔ phone ↔ card link</td><td><code>device_id</code>, <code>payment_fingerprint</code></td></tr>
+  <tr><td><code>audit_log</code></td><td>one decision (Milestone 2)</td><td>features, score, tier, credit, reasons, cited clauses</td></tr>
+  <tr><td><code>review_queue</code></td><td>a tier-4 case (Milestone 2)</td><td><code>status</code>, <code>note</code>, <code>user_notified</code> (policy II.2.5)</td></tr>
+</table></div>
+<div class="callout">
+  <span class="label">* EVAL ONLY columns</span>
+  <p>These hold the <em>true answer</em>: who really is an abuser and which orders really went wrong. Only the evaluation in Milestone 4 may read them. If the features or engine read them, the system would be cheating, and the evaluation numbers would be meaningless. You can check this yourself: search <code>app/</code> for <code>is_abuser</code>, <code>persona</code>, <code>problem</code> and <code>is_genuine</code>. They only appear in <code>models.py</code>.</p>
+</div>
+
+<h3>Part 3: three data shapes (not tables)</h3>
+<p>Plain pydantic models that get passed between functions:</p>
+<ul>
+  <li><strong><code>EvidenceReport</code></strong>: facts about one delivery. <code>on_time</code>, <code>minutes_late</code> (negative means early), <code>prep_to_pickup_min</code> (how long the ready food waited for the courier), <code>courier_detour_ratio</code> (1.0 = straight route), <code>photo_provided</code>.</li>
+  <li><strong><code>RiskFeatures</code></strong>: the 10 history features. Constraints like <code>ge=0</code> ("greater or equal to 0") and <code>le=1</code> reject impossible values.</li>
+  <li><strong><code>Decision</code></strong>: the engine's answer. <code>score</code>, <code>tier</code>, <code>action</code>, <code>credit_eur</code>, <code>credit_expires_on</code>, <code>reasons</code> (readable sentences) and <code>contributions</code> (points per feature, for the explainability panel in Milestone 3).</li>
+</ul>
+<p>Small detail: both pydantic and SQLModel have a function called <code>Field</code>, so pydantic's is imported as <code>PydField</code> to avoid the name clash.</p>
+
+<!-- 6 ------------------------------------------------------------------ -->
+<h2 id="db"><span class="num">06</span>app/db.py: opening the database</h2>
+<p>Two small functions, so the rest of the code never has to know where the database lives.</p>
+<ul>
+  <li><code>get_engine(path)</code> returns an SQLAlchemy <em>engine</em> (an object that knows how to connect). The special value <code>":memory:"</code> gives a throwaway in-memory database for tests. Otherwise it uses the path you pass, or the <code>DB_PATH</code> environment variable, or <code>data/lieferly.db</code>, and creates the folder if it's missing.</li>
+  <li><code>create_tables(engine, drop_first)</code> creates all 8 tables. With <code>drop_first=True</code> it deletes them first, which is how the generator starts fresh each run.</li>
+</ul>
+<p>The line <code>from app import models  # noqa: F401</code> looks unused, but it matters: importing the models is what registers the tables with SQLModel. <code>noqa: F401</code> tells ruff "I know this looks unused, leave it".</p>
+
+<!-- 7 ------------------------------------------------------------------ -->
+<h2 id="generator"><span class="num">07</span>scripts/generate_data.py: inventing the data</h2>
+<p>The longest file. It's long because of the text templates, not because the logic is hard. Run it with <code>python scripts/generate_data.py --seed 42</code>.</p>
+
+<div class="callout">
+  <span class="label">Key idea: determinism</span>
+  <p>Every random choice comes from one <code>random.Random(seed)</code> object, Faker is seeded with the same number, and the time window is fixed (6 months ending 1 Nov 2026) instead of "now". So seed 42 always produces exactly the same database. A test checks this.</p>
+</div>
+
+<h3>Step 1: users (<code>_make_users</code>, line 273)</h3>
+<p><code>persona_counts(500)</code> gives 350 honest_rare, 75 honest_unlucky, 40 opportunist, 25 serial_abuser and 10 ring, the shares from SPEC §4. The list is shuffled so personas are mixed across IDs. Serial abusers and ring accounts get fresh accounts (signed up within the window); everyone else signed up up to 2 years earlier. 60% speak German. Emails are <code>user{id}@example.com</code>; <code>example.com</code> is reserved for examples, so it can never be a real person's address.</p>
+
+<h3>Step 2: devices (<code>_make_devices</code>, line 298)</h3>
+<ul>
+  <li>Every user gets their own phone ID and card fingerprint.</li>
+  <li>Ring accounts, in groups of 5, also share one phone and one card. This is the "ring" signal.</li>
+  <li>5 pairs of honest users share a family tablet. This is deliberate: it lets us see whether the shared-device signal wrongly flags innocent families.</li>
+</ul>
+<p>That's 500 + 10 + 10 = 520 device rows, which matches what the script prints.</p>
+
+<h3>Step 3: orders (<code>_make_orders</code> + <code>_timeline</code>, lines 333–392)</h3>
+<p>The generator first decides whether an order <em>really</em> went wrong, then builds a timeline consistent with that. This order of steps is what makes the data useful: the truth comes first, the complaint second.</p>
+<ol>
+  <li>Each user gets a number of orders (e.g. 3–30 for honest_rare), spread over the window.</li>
+  <li>Distance: 0.8–5 km, but 4–9 km for honest_unlucky, which is why they suffer more problems. Weather: 70% clear, 22% rain, 8% snow.</li>
+  <li>Chance of a real problem: 6%, or 22% for unlucky users, plus 8% in rain or snow. If there is one, it's late, slow_pickup, detour, missing_item, wrong_item or damaged.</li>
+  <li><code>_timeline</code> turns that into minutes:</li>
+</ol>
+<div class="table-wrap"><table>
+  <tr><th>Step</th><th>Normal order</th><th>When the problem hits</th></tr>
+  <tr><td>Food ready</td><td>8–20 min after placing</td><td>same</td></tr>
+  <tr><td>Wait for courier</td><td>0–8 min</td><td>15–30 min if <code>slow_pickup</code> (food gets cold)</td></tr>
+  <tr><td>Route length</td><td>distance × 1.0–1.2</td><td>distance × 1.5–2.2 if <code>detour</code></td></tr>
+  <tr><td>Riding time</td><td>route km × 3 min + 0–4 min</td><td>+15–40 extra min if <code>late</code></td></tr>
+  <tr><td>Promised ETA</td><td colspan="2">14 + 4 + distance × 1.1 × 3 + 5 min (typical prep + typical wait + ride + buffer)</td></tr>
+</table></div>
+<p>On average a normal order arrives about 3 minutes <em>before</em> the ETA, with some random spread. That matches real life: most deliveries are fine.</p>
+
+<h3>Step 4: complaints and credits (<code>_make_complaints</code>, line 393)</h3>
+<p>For every order, the persona decides whether to complain:</p>
+<div class="table-wrap"><table>
+  <tr><th>Persona</th><th class="num">Complains on a bad order</th><th class="num">Complains on a fine order</th><th>Wording</th></tr>
+  <tr><td>honest_rare</td><td class="num">60%</td><td class="num">1%</td><td>varied</td></tr>
+  <tr><td>honest_unlucky</td><td class="num">70%</td><td class="num">1%</td><td>varied</td></tr>
+  <tr><td>opportunist</td><td class="num">80%</td><td class="num">30%</td><td>varied</td></tr>
+  <tr><td>serial_abuser</td><td class="num">90%</td><td class="num">55%</td><td>one personal script, reused</td></tr>
+  <tr><td>ring</td><td class="num">90%</td><td class="num">45%</td><td>one script shared by the ring</td></tr>
+</table></div>
+<ul>
+  <li><strong>Category.</strong> On a bad order it matches the real problem (slow_pickup → "cold"). On a fine order, abusers use their favourite category (70% cold, otherwise late), and opportunists pick cold/late/missing.</li>
+  <li><strong>Text.</strong> <code>honest_text</code> builds a fresh sentence from an opener + body + closer, with a random dish. <code>scripted_text</code> reuses the abuser's script: 60% exactly the same, 20% with the first "." turned into "!", 20% with a word added at the end. The near-copies are what the text-similarity feature detects.</li>
+  <li><strong>Photos.</strong> Honest users add a photo 50% of the time for damaged or wrong items, 10% otherwise; abusers only 5%.</li>
+  <li><strong>Credits.</strong> Every complaint gets the old "always 30%, max €10" credit. That's the baseline we'll compare against in Milestone 4, and it's why abusers end up with a high credit-to-spend ratio.</li>
+</ul>
+
+<h3>Step 5: saving (<code>write</code>, line 479)</h3>
+<p>Drops and recreates the tables, then inserts rows parent-first (users before orders, orders before complaints). IDs are assigned by hand during generation, so a complaint can point at its order before anything is saved. <code>expire_on_commit=False</code> is explained under <a href="#bugs">Bugs we hit</a>.</p>
+<p>The <code>sys.path.insert(...)</code> line at the top lets <code>python scripts/generate_data.py</code> find the <code>app</code> package. Imports below it carry <code>noqa: E402</code> because ruff normally wants imports at the very top.</p>
+
+<!-- 8 ------------------------------------------------------------------ -->
+<h2 id="features"><span class="num">08</span>app/features.py: evidence and risk features</h2>
+<p>The file is in two halves:</p>
+<ul>
+  <li><strong>Pure functions</strong> (lines 48–158). Plain values in, plain values out, no database. Easy to test by hand.</li>
+  <li><strong>Database wrappers</strong> (lines 161–279). Fetch the data and feed it to the pure functions.</li>
+</ul>
+<p>Splitting it this way is a common pattern: almost all the logic can be tested with simple inputs, and only a thin layer touches the database.</p>
+
+<div class="callout warn">
+  <span class="label">The most important rule in this file: no look-ahead</span>
+  <p>Every query only counts rows from <em>before</em> <code>as_of</code>, the moment of the complaint. Imagine scoring a complaint from June using complaints that were made in August: the system would look far smarter in testing than it could ever be in real life. This mistake is called <em>data leakage</em>. <code>test_compute_features_only_uses_the_past</code> checks for it.</p>
+</div>
+
+<h3>Evidence: <code>build_evidence</code> (line 134)</h3>
+<ul>
+  <li><code>minutes_late</code> = delivered − promised, in minutes.</li>
+  <li><code>on_time</code> = at most 5 minutes late. Delivery times are estimates (policy IV.9), so a small delay doesn't count.</li>
+  <li><code>prep_to_pickup_min</code> = picked_up − ready. Food that waits on the counter gets cold.</li>
+  <li><code>courier_detour_ratio</code> = route_km ÷ distance_km. If the distance is 0 it falls back to 1.0 instead of crashing on a division by zero.</li>
+</ul>
+
+<h3>The 10 features, one by one</h3>
+<div class="table-wrap"><table>
+  <tr><th>Feature</th><th>Function</th><th>How it's computed</th></tr>
+  <tr><td><code>complaints_30d</code>, <code>complaints_90d</code></td><td><code>count_in_window</code></td><td>Earlier complaints in the last 30/90 days. The window is [as_of − days, as_of): the start is included, as_of itself isn't.</td></tr>
+  <tr><td><code>complaint_rate</code></td><td><code>safe_ratio</code></td><td>complaints ÷ orders over 90 days. <code>safe_ratio</code> returns 0 instead of crashing when there are no orders.</td></tr>
+  <tr><td><code>credit_to_spend_ratio</code></td><td><code>safe_ratio</code></td><td>€ credits ÷ € spent over 90 days.</td></tr>
+  <tr><td><code>same_category_streak</code></td><td><code>same_category_streak</code></td><td>How many claims in a row have this category, <em>including this one</em>. A first claim is 1.</td></tr>
+  <tr><td><code>max_text_similarity</code></td><td><code>max_text_similarity</code></td><td>The highest TF-IDF similarity (0–1) between this message and any of the user's earlier ones.</td></tr>
+  <tr><td><code>claim_contradicted</code></td><td><code>claim_contradicted</code></td><td>True if the claim is cold/late, AND the order was on time, AND the food waited ≤ 10 min, AND the detour ratio is ≤ 1.3.</td></tr>
+  <tr><td><code>account_age_days</code></td><td><code>account_age_days</code></td><td>Days since signup, never negative.</td></tr>
+  <tr><td><code>shared_device_or_payment_with_flagged</code></td><td><code>_linked_to_flagged</code></td><td>Does another account share a phone or card with this user AND have ≥ 3 complaints with a ≥ 30% rate in 90 days? It uses behaviour, never the true labels.</td></tr>
+  <tr><td><code>cohort_zscore</code></td><td><code>cohort_zscore</code></td><td>How unusual this user's complaint rate is compared with users who have a similar number of orders (see below).</td></tr>
+</table></div>
+
+<h4>Reading one pure function</h4>
+<p class="file-tag">app/features.py · line 58</p>
+<pre><code>def same_category_streak(past_categories: Sequence[str], category: str) -&gt; int:
+    streak = 1                              <span class="c"># the current claim counts as 1</span>
+    for past in reversed(past_categories):  <span class="c"># walk backwards from the newest</span>
+        if past != category:
+            break                           <span class="c"># run is broken, stop counting</span>
+        streak += 1
+    return streak</code></pre>
+<p>Example: past <code>["late", "cold", "cold"]</code> and now <code>"cold"</code>. Walking back: cold (2), cold (3), late, so it stops. Result: 3.</p>
+
+<h4>What TF-IDF does, in plain words</h4>
+<p>TF-IDF turns each message into a list of numbers, one per word (and per pair of words, because of <code>ngram_range=(1, 2)</code>). Words that appear in every message get small numbers and rare words get big ones. Cosine similarity then compares two lists: 1.0 means the same words in the same proportions, 0 means nothing in common. Copy-pasted complaints score close to 1.0; honest users who describe different problems in their own words score low.</p>
+<p>If a message has no usable words (e.g. only "!!"), scikit-learn raises a <code>ValueError</code>; we catch it and return 0.</p>
+
+<h4>What the cohort z-score does</h4>
+<p>A complaint rate of 20% means different things for someone with 3 orders and someone with 40. So users are grouped by how many orders they placed in 90 days (0–4, 5–9, 10–19, 20–39, 40+). The z-score is <em>(my rate − group average) ÷ group standard deviation</em>: 0 means typical, 3 means very unusual. Two safety rules: a group needs at least 5 other people, and the standard deviation is never taken below 0.05, so we never divide by almost nothing.</p>
+
+<h3>The wrappers</h3>
+<ul>
+  <li><code>load_evidence(session, order_id, photo)</code> fetches the order and its events, then calls <code>build_evidence</code>.</li>
+  <li><code>compute_features(session, user_id, category, text, evidence, as_of)</code> runs 3 history queries (past complaints, orders in 90 days, credits in 90 days), plus the cohort query and the linked-account check, and returns a <code>RiskFeatures</code>.</li>
+  <li><code>_cohort_rates</code> and <code>_linked_to_flagged</code> start with <code>_</code>, the Python convention for "internal helper, not for use from outside this file".</li>
+</ul>
+
+<!-- 9 ------------------------------------------------------------------ -->
+<h2 id="config"><span class="num">09</span>Weights and config: risk_weights.yaml and rules/config.py</h2>
+<p>Every number that affects money lives in <code>config/risk_weights.yaml</code>, not in the code. To tune the system you change the YAML, not Python.</p>
+
+<h3>How a feature becomes points</h3>
+<p>Each feature has three numbers: <code>weight</code>, <code>start</code> and <code>full</code>.</p>
+<ul>
+  <li>Value at or before <code>start</code> → 0 points.</li>
+  <li>Value at or past <code>full</code> → the full weight.</li>
+  <li>In between → a straight line.</li>
+</ul>
+<p>Example: <code>complaint_rate</code> has weight 10, start 0.15, full 0.5. A rate of 0.325 is halfway, so 5 points. For <code>account_age_days</code>, start is 60 and full is 7: the ramp runs backwards, because a <em>newer</em> account is riskier.</p>
+
+<div class="table-wrap"><table>
+  <tr><th>Feature</th><th class="num">Weight</th><th class="num">0 points at</th><th class="num">Full points at</th></tr>
+  <tr><td>claim_contradicted</td><td class="num">30</td><td class="num">false</td><td class="num">true</td></tr>
+  <tr><td>same_category_streak</td><td class="num">15</td><td class="num">1</td><td class="num">4</td></tr>
+  <tr><td>max_text_similarity</td><td class="num">15</td><td class="num">0.5</td><td class="num">0.9</td></tr>
+  <tr><td>shared_device_or_payment_with_flagged</td><td class="num">15</td><td class="num">false</td><td class="num">true</td></tr>
+  <tr><td>complaints_30d</td><td class="num">10</td><td class="num">1</td><td class="num">4</td></tr>
+  <tr><td>complaint_rate</td><td class="num">10</td><td class="num">0.15</td><td class="num">0.5</td></tr>
+  <tr><td>credit_to_spend_ratio</td><td class="num">10</td><td class="num">0.05</td><td class="num">0.2</td></tr>
+  <tr><td>cohort_zscore</td><td class="num">5</td><td class="num">1.0</td><td class="num">3.0</td></tr>
+  <tr><td>account_age_days</td><td class="num">5</td><td class="num">60 days</td><td class="num">7 days</td></tr>
+  <tr><td><strong>Maximum possible</strong></td><td class="num"><strong>115</strong></td><td colspan="2">clamped to 100</td></tr>
+</table></div>
+<p><code>complaints_90d</code> is computed but has no weight, because <code>complaint_rate</code> already covers the same information. It's still shown to the admin.</p>
+<p>The YAML also holds the tier thresholds (30/55/75), the credit rules (30%, 10%, €10 cap, 182 days), the evidence thresholds (5 min grace, 10 min wait, 1.3 detour) and the linked-account rule (3 complaints, 30%).</p>
+
+<h3>app/rules/config.py</h3>
+<p>Reads the YAML and checks it with pydantic before anything uses it. Each section has its own small model (<code>FeatureWeight</code>, <code>TierThresholds</code>, <code>CreditRules</code>...), and validators reject mistakes:</p>
+<ul>
+  <li>a feature where <code>start == full</code> (the ramp would divide by zero),</li>
+  <li>thresholds out of order, e.g. verify 60 &gt; partial 55,</li>
+  <li>a feature missing from the file or misspelled. Without this check, a typo would silently give everyone 0 points for that feature.</li>
+</ul>
+<p><code>@lru_cache(maxsize=1)</code> on <code>load_config()</code> means the file is read once and the result is remembered for the rest of the program.</p>
+
+<!-- 10 ----------------------------------------------------------------- -->
+<h2 id="engine"><span class="num">10</span>app/rules/engine.py: the decision</h2>
+<p>The only place in the whole project that decides money. It's pure: no database, no network, no randomness, no AI. Same input, same output, every time. A test reads the file's imports and fails if anything AI-related is imported.</p>
+
+<h3>The pieces</h3>
+<p class="file-tag">app/rules/engine.py · line 16</p>
+<pre><code>def ramp(value: float, start: float, full: float) -&gt; float:
+    fraction = (value - start) / (full - start)
+    return min(1.0, max(0.0, fraction))     <span class="c"># clamp into 0..1</span></code></pre>
+<p>That's the whole "start / full" idea from the YAML. It works backwards too: with start 60 and full 7, a value of 20 gives (20 − 60) ÷ (7 − 60) = 0.755.</p>
+<ul>
+  <li><code>feature_points</code> (line 25): for each weighted feature, <code>weight × ramp(...)</code>, rounded to 2 decimals. <code>True</code>/<code>False</code> become 1.0/0.0.</li>
+  <li><code>tier_for_score</code> (line 35): checks from the top down. ≥ 75 → 4, ≥ 55 → 3, ≥ 30 → 2, otherwise 1. "Lower bound inclusive" means a score of exactly 30 is tier 2.</li>
+  <li><code>credit_for_tier</code> (line 46): tier 1 → 30%, tier 3 → 10%, others → 0, always capped at €10.</li>
+  <li><code>_reason</code> (line 68): a <code>match</code> statement with one readable sentence per feature, e.g. <code>"4th 'cold' claim in a row"</code>. It never uses the words fraud or abuse (a test checks).</li>
+</ul>
+
+<h3><code>decide()</code> step by step (line 95)</h3>
+<ol>
+  <li>Load the config (unless a test passes its own).</li>
+  <li>Compute points per feature.</li>
+  <li>Add them up, clamp to 0–100, round to 1 decimal → <code>score</code>.</li>
+  <li>Score → tier → credit.</li>
+  <li>Sort features by points, biggest first, and write a reason for every feature worth ≥ 1 point. If none qualifies: <code>"no risk signals found"</code>.</li>
+  <li>Expiry date = today + 182 days, but only if a credit is paid.</li>
+  <li>Return a <code>Decision</code>.</li>
+</ol>
+
+<h3>Worked example (the same numbers as a test)</h3>
+<p>From <code>test_serial_pattern_goes_to_human_review</code>: a "cold" claim on a €20 order that arrived 3 minutes early.</p>
+<div class="table-wrap"><table>
+  <tr><th>Feature</th><th class="num">Value</th><th class="num">ramp</th><th class="num">× weight</th><th class="num">Points</th></tr>
+  <tr><td>claim_contradicted</td><td class="num">true</td><td class="num">1.000</td><td class="num">30</td><td class="num">30.00</td></tr>
+  <tr><td>same_category_streak</td><td class="num">4</td><td class="num">1.000</td><td class="num">15</td><td class="num">15.00</td></tr>
+  <tr><td>max_text_similarity</td><td class="num">0.97</td><td class="num">1.000</td><td class="num">15</td><td class="num">15.00</td></tr>
+  <tr><td>complaints_30d</td><td class="num">4</td><td class="num">1.000</td><td class="num">10</td><td class="num">10.00</td></tr>
+  <tr><td>complaint_rate</td><td class="num">0.60</td><td class="num">1.000</td><td class="num">10</td><td class="num">10.00</td></tr>
+  <tr><td>credit_to_spend_ratio</td><td class="num">0.25</td><td class="num">1.000</td><td class="num">10</td><td class="num">10.00</td></tr>
+  <tr><td>cohort_zscore</td><td class="num">3.5</td><td class="num">1.000</td><td class="num">5</td><td class="num">5.00</td></tr>
+  <tr><td>account_age_days</td><td class="num">20</td><td class="num">0.755</td><td class="num">5</td><td class="num">3.77</td></tr>
+  <tr><td>shared_device…</td><td class="num">false</td><td class="num">0.000</td><td class="num">15</td><td class="num">0.00</td></tr>
+  <tr><td colspan="4"><strong>Score</strong></td><td class="num"><strong>98.8</strong></td></tr>
+</table></div>
+<p>98.8 ≥ 75 → <span class="pill t4">Tier 4</span>, credit €0, no expiry date. The first reason is <code>"'cold' claim, but order delivered 3 min early, food waited 4 min for pickup, no detour"</code>, because that feature has the most points.</p>
+
+<!-- 11 ----------------------------------------------------------------- -->
+<h2 id="calculator"><span class="num">11</span>Try the scoring</h2>
+<p>This copies <code>ramp</code>, <code>feature_points</code>, <code>tier_for_score</code> and <code>credit_for_tier</code> in JavaScript, using the weights from the YAML. Move the sliders and compare with what the Python engine says (see <a href="#verify">Cross-check it yourself</a>). Results can differ by 0.1 in rare rounding cases.</p>
+
+<div class="calc" id="calc">
+  <div class="calc-top">
+    <span>Load an example:</span>
+    <button type="button" data-preset="loyal">Loyal customer, late order</button>
+    <button type="button" data-preset="honestCold">Honest "cold" on a fine order</button>
+    <button type="button" data-preset="serial">Serial pattern (test example)</button>
+  </div>
+  <div class="calc-grid" id="rows">
+    <div class="row head"><span>Feature</span><span class="h-input">Value</span><span class="val">Value</span><span class="pts">Points</span></div>
+  </div>
+  <div class="result">
+    <div><div class="lab">Score</div><div class="big" id="score">0.0</div></div>
+    <div><div class="lab">Tier</div><span class="pill t1" id="tier">1 Auto-approve</span></div>
+    <div><div class="lab">Credit</div><div class="big" id="credit" style="font-size:1.5rem">€6.00</div></div>
+    <label class="total-in" for="total">Order total €<input type="number" id="total" value="20" min="0" step="0.5"></label>
+  </div>
+  <div id="reasons"></div>
+</div>
+
+<!-- 12 ----------------------------------------------------------------- -->
+<h2 id="tests"><span class="num">12</span>The tests</h2>
+<p>54 test functions, which pytest runs as <strong>101 test cases</strong>. The gap comes from <code>@pytest.mark.parametrize</code>: one test function runs once per row of inputs. For example, <code>test_tier_boundaries</code> alone is 8 cases.</p>
+
+<h3>tests/conftest.py: shared setup</h3>
+<p>pytest loads this file automatically. Its <em>fixtures</em> are reusable ingredients: a test that names a fixture as a parameter gets it handed in.</p>
+<ul>
+  <li>Sets <code>LLM_MODE=mock</code> at the very top (hard rule 6: tests never call a real AI).</li>
+  <li><code>small_dataset</code>: 80 generated users (seed 7). <code>scope="session"</code> means it's built once and shared by all tests, which keeps the suite fast.</li>
+  <li><code>small_engine</code>: writes that dataset into an in-memory database, and closes it at the end (<code>engine.dispose()</code>).</li>
+  <li><code>session</code>: a fresh database session for each test.</li>
+  <li><code>clean_features</code>, <code>late_evidence</code>, <code>on_time_evidence</code>: ready-made inputs.</li>
+</ul>
+
+<h3>tests/test_engine.py (19 functions)</h3>
+<ul>
+  <li><strong>ramp</strong>: normal, clamped, and reversed directions.</li>
+  <li><strong>tier boundaries</strong>: 29.9 → 1, 30 → 2, 54.9 → 2, 55 → 3, 74.9 → 3, 75 → 4.</li>
+  <li><strong>credit</strong>: €20 → €6, €50 → capped at €10, tier 3 → 10%, tiers 2 and 4 → €0.</li>
+  <li><strong>whole decisions</strong>: a clean customer gets tier 1 with an expiry on 28 May 2027; the serial pattern gets tier 4; a contradicted claim alone gets exactly 30 points (tier 2); the score never exceeds 100; same input always gives the same output.</li>
+  <li><strong>reasons</strong>: every feature has a sentence; wording for early, on-time and late; ordinals (1st, 2nd, 3rd, 11th, 22nd); never "fraud" or "abuse".</li>
+  <li><strong>config validation</strong>: missing features, unordered tiers and flat ramps are rejected.</li>
+  <li><strong>no AI in the rules package</strong>: <code>ast.parse</code> reads each file in <code>app/rules/</code> as a syntax tree, collects every import, and fails if any starts with <code>anthropic</code>, <code>app.llm</code>, <code>app.agents</code>, etc.</li>
+</ul>
+
+<h3>tests/test_features.py (22 functions)</h3>
+<ul>
+  <li>Each pure function with hand-made inputs and edge cases: windows exactly on the boundary, future timestamps ignored, empty texts, a too-small cohort, zero distance, missing events.</li>
+  <li><code>claim_contradicted</code>: 7 cases. Late, slow pickup or a detour each make the claim <em>not</em> contradicted; missing/damaged items can never be contradicted by timings.</li>
+  <li>The 5-minute grace period: 4 min late is still on time, 6 min isn't.</li>
+  <li><strong>No look-ahead</strong>: the first complaint in the dataset must see zero history.</li>
+  <li><strong>History works</strong>: find a complaint whose text is an exact copy of an earlier one by the same user, and check its similarity is 1.0.</li>
+  <li><strong>Linked accounts</strong>: a tiny database built by hand. User 1 shares a tablet with user 2, who complained 3 times on 5 orders. User 1 is linked; user 3 (own device) isn't; and before user 2's complaints happened, user 1 isn't linked either.</li>
+</ul>
+
+<h3>tests/test_generate_data.py (13 functions)</h3>
+<ul>
+  <li>Same seed → identical data; different seed → different data.</li>
+  <li>All 8 tables exist; persona counts are exactly 350/75/40/25/10; about 8,000 orders.</li>
+  <li>Timelines make sense: placed &lt; ready ≤ picked up &lt; delivered; route ≥ distance; complaints come after delivery.</li>
+  <li>Over 80% of honest complaints are about genuinely bad orders; under 50% for abusers.</li>
+  <li>Ring members share a device; all emails end in <code>@example.com</code>.</li>
+  <li><strong>End to end</strong>: score every complaint in the small dataset with the real features and engine; abusers must average at least 15 points more than honest users.</li>
+  <li>Regression test for the <code>expire_on_commit</code> bug.</li>
+</ul>
+
+<h3>Coverage</h3>
+<p><code>app/rules/</code> and <code>app/features.py</code> are at 100%: every line ran at least once during the tests. The spec asks for ≥ 90% on the rules engine. The only uncovered lines in <code>app/</code> are 3 lines in <code>db.py</code> (the "real file on disk" branch, which tests avoid on purpose). Keep in mind that 100% coverage means every line <em>ran</em>, not that every line is <em>correct</em>; the assertions are what check correctness.</p>
+
+<!-- 13 ----------------------------------------------------------------- -->
+<h2 id="results"><span class="num">13</span>Results on the real data</h2>
+<p>Every one of the 1,140 complaints in <code>data/lieferly.db</code> (seed 42), scored by the engine. This is a quick sanity check, not the official evaluation of Milestone 4.</p>
+<div class="table-wrap"><table>
+  <tr><th>Persona</th><th class="num">Complaints</th><th class="num">Mean score</th><th class="num">Contradicted</th><th class="num"><span class="pill t1">T1</span></th><th class="num"><span class="pill t2">T2</span></th><th class="num"><span class="pill t3">T3</span></th><th class="num"><span class="pill t4">T4</span></th></tr>
+  <tr><td>honest_rare</td><td class="num">339</td><td class="num">5.7</td><td class="num">14%</td><td class="num">86%</td><td class="num">14%</td><td class="num">0%</td><td class="num">0%</td></tr>
+  <tr><td>honest_unlucky</td><td class="num">260</td><td class="num">5.5</td><td class="num">3%</td><td class="num">97%</td><td class="num">3%</td><td class="num">0%</td><td class="num">0%</td></tr>
+  <tr><td>opportunist</td><td class="num">242</td><td class="num">32.2</td><td class="num">65%</td><td class="num">33%</td><td class="num">54%</td><td class="num">12%</td><td class="num">1%</td></tr>
+  <tr><td>serial_abuser</td><td class="num">261</td><td class="num">68.8</td><td class="num">85%</td><td class="num">8%</td><td class="num">15%</td><td class="num">25%</td><td class="num">53%</td></tr>
+  <tr><td>ring</td><td class="num">38</td><td class="num">54.0</td><td class="num">87%</td><td class="num">11%</td><td class="num">34%</td><td class="num">39%</td><td class="num">16%</td></tr>
+</table></div>
+<p>How to read it:</p>
+<ul>
+  <li><strong>Good:</strong> no honest complaint ever reached tier 3 or 4. Honest customers are either paid instantly or asked for a photo.</li>
+  <li><strong>The 14% of honest_rare in tier 2</strong> are mostly the 1% "felt cold on a fine order" complaints. The data says the order was fine, so a photo is a fair ask, and nobody is punished.</li>
+  <li><strong>Serial abusers</strong> mostly reach a human (53%) or get a reduced credit (25%).</li>
+  <li><strong>Rings are weaker than expected</strong>: only 16% reach tier 4. With few orders per account, ring members rarely pass the "≥ 3 complaints" bar that makes a linked account "flagged". This gets tuned in Milestone 4.</li>
+</ul>
+
+<!-- 14 ----------------------------------------------------------------- -->
+<h2 id="bugs"><span class="num">14</span>Bugs we hit (and what they teach)</h2>
+<p>Code was first written without being able to run it (pip wasn't installed). The first real run found four problems.</p>
+
+<h3>1. A test with a wrong assumption</h3>
+<p><code>test_contributions_cover_every_feature</code> expected every <code>RiskFeatures</code> field to have points, but <code>complaints_90d</code> deliberately has no weight. The engine was right and the test was wrong, so the <em>test</em> was fixed. Lesson: when a test fails, first ask which side is wrong.</p>
+
+<h3>2. Timezones</h3>
+<p>SQLModel 0.0.50 refuses "naive" datetimes, i.e. ones without a timezone. A time like 12:00 is ambiguous: 12:00 in Berlin or in UTC? The fix was to use <code>datetime(..., tzinfo=UTC)</code> everywhere. It's a good habit anyway: store UTC and convert only for display.</p>
+
+<h3>3. Objects that "expire" after saving</h3>
+<p>After <code>session.commit()</code>, SQLAlchemy marks every saved object as "expired", meaning "reload from the database before the next read". Once the session was closed there was nothing to reload from, so reading <code>u.is_abuser</code> crashed. <code>Session(engine, expire_on_commit=False)</code> keeps the values in memory. There's now a regression test for it: a test that exists so a fixed bug can't quietly come back.</p>
+
+<h3>4. Unclosed database connections</h3>
+<p>Python warned about in-memory databases that were never closed. The fix was <code>engine.dispose()</code> at the end of the fixture and of the hand-built test. The suite now runs cleanly even with <code>-W error::ResourceWarning</code>, which turns those warnings into failures.</p>
+
+<!-- 15 ----------------------------------------------------------------- -->
+<h2 id="verify"><span class="num">15</span>Cross-check it yourself</h2>
+<p>Run these from the project folder after <code>source .venv/bin/activate</code>.</p>
+
+<h3>Checklist</h3>
+<ul class="check">
+  <li><code>pytest -q</code> → <code>101 passed</code></li>
+  <li><code>ruff check .</code> → <code>All checks passed!</code></li>
+  <li><code>pytest -q --cov=app --cov-report=term-missing</code> → engine, config and features at 100%</li>
+  <li><code>python scripts/generate_data.py --seed 42</code> → <code>500 users (75 abusers), 8520 orders, 1140 complaints, 520 device links</code></li>
+  <li>Run it again with <code>--seed 1</code>: different numbers. Then <code>--seed 42</code> again: the original numbers come back.</li>
+</ul>
+
+<h3>Run a single test, with details</h3>
+<pre><code>pytest tests/test_engine.py -k tier -v</code></pre>
+<p><code>-k tier</code> runs only tests with "tier" in the name; <code>-v</code> prints each case on its own line.</p>
+
+<h3>Break something on purpose</h3>
+<p>The best way to trust tests is to watch them fail. In <code>config/risk_weights.yaml</code>, change <code>claim_contradicted</code>'s weight from 30 to 29 and run <code>pytest -q</code>. <code>test_contradicted_claim_alone_asks_for_photo</code> fails, because 29 points is now tier 1. Undo it with:</p>
+<pre><code>git checkout config/risk_weights.yaml</code></pre>
+
+<h3>Ask the engine directly (compare with the calculator)</h3>
+<pre><code>python - &lt;&lt;'EOF'
+from datetime import UTC, datetime
+from app.models import EvidenceReport, RiskFeatures
+from app.rules.engine import decide
+
+f = RiskFeatures(complaints_30d=4, complaints_90d=9, complaint_rate=0.6,
+                 credit_to_spend_ratio=0.25, same_category_streak=4,
+                 max_text_similarity=0.97, claim_contradicted=True,
+                 account_age_days=20, shared_device_or_payment_with_flagged=False,
+                 cohort_zscore=3.5)
+e = EvidenceReport(on_time=True, minutes_late=-3, prep_to_pickup_min=4,
+                   courier_detour_ratio=1.05)
+d = decide(f, e, "cold", 20.0, datetime.now(UTC))
+print(d.score, d.tier, d.credit_eur)
+for r in d.reasons:
+    print(" -", r)
+EOF</code></pre>
+<p>Expect <code>98.8 4 0.0</code>, the same as the "Serial pattern" button in the calculator.</p>
+
+<h3>Look inside the database</h3>
+<pre><code>python - &lt;&lt;'EOF'
+import sqlite3
+db = sqlite3.connect("data/lieferly.db")
+print(db.execute("SELECT persona, COUNT(*) FROM users GROUP BY persona").fetchall())
+for row in db.execute("SELECT category, text FROM complaints WHERE user_id IN "
+                      "(SELECT id FROM users WHERE persona='serial_abuser') LIMIT 8"):
+    print(row)
+EOF</code></pre>
+<p>You'll see the same script repeated with small changes. That's what the similarity feature catches.</p>
+
+<h3>Questions to test your understanding</h3>
+<ol>
+  <li>Why does <code>compute_features</code> take an <code>as_of</code> argument instead of using "now"?</li>
+  <li>A customer says "missing item" on an order that arrived early. Why is <code>claim_contradicted</code> false?</li>
+  <li>Which single file would you edit to make tier 4 start at 80 instead of 75? Which test would fail?</li>
+  <li>Why do honest families share a tablet in the generated data?</li>
+  <li>What would go wrong if <code>_linked_to_flagged</code> used <code>is_abuser</code> instead of complaint counts?</li>
+</ol>
+
+<!-- 16 ----------------------------------------------------------------- -->
+<h2 id="glossary"><span class="num">16</span>Glossary</h2>
+<div class="table-wrap"><table>
+  <tr><th>Term</th><th>Meaning here</th></tr>
+  <tr><td>Deterministic</td><td>Same input → same output, every time. No hidden randomness or clock.</td></tr>
+  <tr><td>Seed</td><td>The starting number for a random generator. Same seed → same "random" sequence.</td></tr>
+  <tr><td>Pure function</td><td>Uses only its arguments, changes nothing outside itself. Easy to test.</td></tr>
+  <tr><td>Feature</td><td>One measurable fact about a complaint or customer that the score uses.</td></tr>
+  <tr><td>Ground truth / label</td><td>The real answer (<code>is_abuser</code>). Used only to grade the system, never to make decisions.</td></tr>
+  <tr><td>Data leakage / look-ahead</td><td>Accidentally using information the system couldn't have had at decision time.</td></tr>
+  <tr><td>Fixture</td><td>A pytest helper that prepares something a test needs (data, a database).</td></tr>
+  <tr><td>Parametrize</td><td>Run one test function many times with different inputs.</td></tr>
+  <tr><td>Coverage</td><td>The percentage of code lines that ran during the tests.</td></tr>
+  <tr><td>Regression test</td><td>A test written after fixing a bug, so the bug can't come back unnoticed.</td></tr>
+  <tr><td>Engine / session (SQLAlchemy)</td><td>The engine knows how to connect; a session is one conversation with the database (queries, inserts, commit).</td></tr>
+  <tr><td>Foreign key</td><td>A column that points at a row in another table (<code>orders.user_id</code> → <code>users.id</code>).</td></tr>
+  <tr><td>TF-IDF</td><td>Turns text into numbers, weighting rare words more than common ones.</td></tr>
+  <tr><td>Cosine similarity</td><td>How alike two number lists are, from 0 (nothing shared) to 1 (identical).</td></tr>
+  <tr><td>Z-score</td><td>How many standard deviations a value is above the group average.</td></tr>
+  <tr><td>Clamp</td><td>Force a number into a range: anything below 0 becomes 0, anything above 100 becomes 100.</td></tr>
+  <tr><td>Tier</td><td>One of the four outcomes (auto-approve, verify, partial, human review).</td></tr>
+</table></div>
+
+<footer>Guide for Lieferly Milestone 1, a fictional portfolio project using synthetic data only. Not affiliated with any delivery company.</footer>
+</main>
+</div>
+
+<script>
+// Same numbers as config/risk_weights.yaml
+const FEATURES = [
+  { key: "claim_contradicted", weight: 30, start: 0, full: 1, bool: true },
+  { key: "same_category_streak", weight: 15, start: 1, full: 4, min: 1, max: 8, step: 1 },
+  { key: "max_text_similarity", weight: 15, start: 0.5, full: 0.9, min: 0, max: 1, step: 0.01 },
+  { key: "shared_device_or_payment_with_flagged", weight: 15, start: 0, full: 1, bool: true },
+  { key: "complaints_30d", weight: 10, start: 1, full: 4, min: 0, max: 10, step: 1 },
+  { key: "complaint_rate", weight: 10, start: 0.15, full: 0.5, min: 0, max: 1, step: 0.01 },
+  { key: "credit_to_spend_ratio", weight: 10, start: 0.05, full: 0.2, min: 0, max: 0.5, step: 0.01 },
+  { key: "cohort_zscore", weight: 5, start: 1, full: 3, min: -2, max: 5, step: 0.1 },
+  { key: "account_age_days", weight: 5, start: 60, full: 7, min: 0, max: 400, step: 1 },
+];
+const PRESETS = {
+  loyal: { claim_contradicted: false, same_category_streak: 1, max_text_similarity: 0, shared_device_or_payment_with_flagged: false, complaints_30d: 0, complaint_rate: 0, credit_to_spend_ratio: 0, cohort_zscore: 0, account_age_days: 400 },
+  honestCold: { claim_contradicted: true, same_category_streak: 1, max_text_similarity: 0.1, shared_device_or_payment_with_flagged: false, complaints_30d: 0, complaint_rate: 0.08, credit_to_spend_ratio: 0.02, cohort_zscore: 0.4, account_age_days: 300 },
+  serial: { claim_contradicted: true, same_category_streak: 4, max_text_similarity: 0.97, shared_device_or_payment_with_flagged: false, complaints_30d: 4, complaint_rate: 0.6, credit_to_spend_ratio: 0.25, cohort_zscore: 3.5, account_age_days: 20 },
+};
+const TIERS = { 1: ["1 Auto-approve", "t1"], 2: ["2 Verify", "t2"], 3: ["3 Partial", "t3"], 4: ["4 Human review", "t4"] };
+
+function ramp(v, s, f) { return Math.min(1, Math.max(0, (v - s) / (f - s))); }
+function tierFor(score) { return score >= 75 ? 4 : score >= 55 ? 3 : score >= 30 ? 2 : 1; }
+function creditFor(tier, total) {
+  const pct = tier === 1 ? 0.3 : tier === 3 ? 0.1 : 0;
+  return Math.round(Math.min(total * pct, 10) * 100) / 100;
+}
+
+const rowsEl = document.getElementById("rows");
+const inputs = {};
+for (const f of FEATURES) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const id = "f-" + f.key;
+  const label = document.createElement("label");
+  label.htmlFor = id; label.textContent = f.key;
+  const input = document.createElement("input");
+  input.id = id;
+  if (f.bool) { input.type = "checkbox"; }
+  else { input.type = "range"; input.min = f.min; input.max = f.max; input.step = f.step; }
+  const val = document.createElement("span"); val.className = "val";
+  const pts = document.createElement("span"); pts.className = "pts";
+  row.append(label, input, val, pts);
+  rowsEl.append(row);
+  inputs[f.key] = { input, val, pts, f };
+  input.addEventListener("input", update);
+}
+document.getElementById("total").addEventListener("input", update);
+
+function load(name) {
+  const p = PRESETS[name];
+  for (const k in p) {
+    const { input, f } = inputs[k];
+    if (f.bool) input.checked = p[k]; else input.value = p[k];
+  }
+  update();
+}
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => load(b.dataset.preset)));
+
+function update() {
+  let sum = 0;
+  const contribs = [];
+  for (const k in inputs) {
+    const { input, val, pts, f } = inputs[k];
+    const v = f.bool ? (input.checked ? 1 : 0) : parseFloat(input.value);
+    val.textContent = f.bool ? (input.checked ? "true" : "false") : (f.step < 1 ? v.toFixed(2) : String(v));
+    const p = Math.round(f.weight * ramp(v, f.start, f.full) * 100) / 100;
+    pts.textContent = p.toFixed(2);
+    pts.classList.toggle("on", p >= 1);
+    sum += p;
+    if (p >= 1) contribs.push([k, p]);
+  }
+  const score = Math.round(Math.min(100, Math.max(0, sum)) * 10) / 10;
+  const tier = tierFor(score);
+  const total = parseFloat(document.getElementById("total").value) || 0;
+  document.getElementById("score").textContent = score.toFixed(1);
+  const tierEl = document.getElementById("tier");
+  tierEl.textContent = TIERS[tier][0];
+  tierEl.className = "pill " + TIERS[tier][1];
+  document.getElementById("credit").textContent = "€" + creditFor(tier, total).toFixed(2);
+  contribs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const r = document.getElementById("reasons");
+  r.textContent = "";
+  const head = document.createElement("div");
+  head.textContent = contribs.length ? "Features that would produce a reason, biggest first:" : "No feature reaches 1 point, so the reason is “no risk signals found”.";
+  r.append(head);
+  if (contribs.length) {
+    const ol = document.createElement("ol");
+    for (const [k, p] of contribs) { const li = document.createElement("li"); li.textContent = k + " (" + p.toFixed(2) + " pts)"; ol.append(li); }
+    r.append(ol);
+  }
+}
+load("serial");
+</script>
