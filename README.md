@@ -13,10 +13,14 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/generate_data.py --seed 42     # builds data/lieferly.db
 pytest -q
+python scripts/try_complaint.py --persona serial_abuser   # one complaint, end to end (mock)
 ```
+
+Live mode (real Claude calls, needs API credits): copy `.env.example` to `.env`, set
+`LLM_MODE=live` and `ANTHROPIC_API_KEY`, then run `scripts/try_complaint.py` again.
 
 ## Status
 - [x] Milestone 1: skeleton, synthetic data, SQLite schema, risk features, rules engine + tests
-- [ ] Milestone 2: agents, orchestrator, audit log
+- [x] Milestone 2: agents (mock + live), tools, policy search, orchestrator, audit log
 - [ ] Milestone 3: API + chat UI
 - [ ] Milestone 4: evaluation, Docker, write-up

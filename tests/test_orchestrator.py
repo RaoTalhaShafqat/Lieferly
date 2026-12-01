@@ -1,0 +1,195 @@
+"""End-to-end tests of the complaint pipeline on a fresh in-memory database."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from pydantic import ValidationError
+from sqlmodel import Session, func, select
+
+from app.agents.orchestrator import ComplaintError, ComplaintRequest, handle_complaint
+from app.db import get_engine
+from app.llm import LiveLLM, MockLLM
+from app.models import AuditLog, Complaint, Credit, Order, ReviewQueue, User
+from app.settings import Settings
+from scripts.generate_data import generate, write
+
+NOW = datetime(2026, 11, 2, 12, 0, tzinfo=UTC)  # the day after the data window ends
+
+
+@pytest.fixture
+def db():
+    """A fresh database per test, because these tests write to it."""
+    engine = get_engine(":memory:")
+    write(generate(seed=7, n_users=40), engine)
+    with Session(engine) as s:
+        yield s
+    engine.dispose()
+
+
+def count(s: Session, table) -> int:
+    return s.exec(select(func.count()).select_from(table)).one()
+
+
+def fresh_order(s: Session, persona: str, late: bool | None = None) -> Order:
+    """An order of a user with this persona that has no complaint yet.
+
+    late=True picks one delivered >10 min after the estimate, late=False one on time.
+    (Tests may read the persona; the app code never does.)
+    """
+    complained = set(s.exec(select(Complaint.order_id)).all())
+    for u in s.exec(select(User).where(User.persona == persona)).all():
+        for o in s.exec(select(Order).where(Order.user_id == u.id)).all():
+            minutes = (o.delivered_at - o.promised_at).total_seconds() / 60
+            if o.id in complained:
+                continue
+            if late is None or (late and minutes > 10) or (late is False and minutes < 0):
+                return o
+    raise LookupError(persona)
+
+
+def complain(s: Session, order: Order, text: str, llm=None, now=NOW):
+    req = ComplaintRequest(user_id=order.user_id, order_id=order.id, message=text)
+    return handle_complaint(s, llm or MockLLM(), req, now)
+
+
+def test_late_order_from_a_quiet_customer_is_auto_approved(db):
+    order = fresh_order(db, "honest_rare", late=True)
+    before = (count(db, Complaint), count(db, Credit), count(db, AuditLog))
+
+    case = complain(db, order, "The courier arrived very late, food was fine otherwise.")
+
+    assert case.status == "decided" and case.tier == 1
+    assert case.decision.credit_eur == round(min(order.total_eur * 0.3, 10), 2)
+    assert (count(db, Complaint), count(db, Credit), count(db, AuditLog)) == (
+        before[0] + 1,
+        before[1] + 1,
+        before[2] + 1,
+    )
+    credit = db.exec(select(Credit).where(Credit.complaint_id == case.complaint_id)).one()
+    assert credit.amount_eur == case.decision.credit_eur
+    assert credit.expires_at == NOW + timedelta(days=182)
+    assert "€" in case.reply
+
+
+def test_audit_row_holds_the_whole_explanation(db):
+    order = fresh_order(db, "honest_rare", late=True)
+    case = complain(db, order, "Delivery was way too late.")
+    row = db.get(AuditLog, case.case_id)
+
+    assert row.complaint_id == case.complaint_id
+    assert (row.score, row.tier, row.credit_eur) == (
+        case.decision.score,
+        case.decision.tier,
+        case.decision.credit_eur,
+    )
+    assert json.loads(row.reasons_json) == case.decision.reasons
+    assert json.loads(row.features_json) == case.risk.features.model_dump()
+    assert json.loads(row.intake_json)["category"] == "late"
+    assert "report" in json.loads(row.evidence_json)
+    assert {c["id"] for c in json.loads(row.clauses_json)} >= {"IV.9", "III.3.4.1", "III.3.4.2"}
+    assert row.reply == case.reply
+    assert row.llm_mode == "mock"
+    assert json.loads(row.sources_json) == {
+        "intake": "mock",
+        "evidence": "mock",
+        "risk": "code",
+        "policy": "mock",
+        "rules_engine": "code",
+        "response": "mock",
+    }
+
+
+def test_repeated_copy_paste_claim_goes_to_human_review(db):
+    order = fresh_order(db, "serial_abuser", late=False)
+    # Re-use the user's own most recent complaint text, the way the persona does.
+    last = db.exec(
+        select(Complaint)
+        .where(Complaint.user_id == order.user_id)
+        .order_by(Complaint.created_at.desc())
+    ).first()
+
+    case = complain(db, order, last.text)
+
+    assert case.tier == 4 and case.decision.credit_eur == 0
+    queue = db.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case.case_id)).one()
+    assert queue.status == "open" and queue.user_notified is False
+    assert db.exec(select(Credit).where(Credit.complaint_id == case.complaint_id)).first() is None
+    assert "fraud" not in case.reply.lower() and "abuse" not in case.reply.lower()
+    assert "II.2.5" in [c.id for c in case.clauses]
+
+
+def test_second_complaint_on_same_order_is_refused(db):
+    order = fresh_order(db, "honest_rare", late=True)
+    complain(db, order, "It was late.")
+    before = (count(db, Complaint), count(db, Credit), count(db, AuditLog))
+
+    again = complain(db, order, "It was late!!")
+
+    assert again.status == "duplicate" and again.case_id is None and again.tier is None
+    assert "already" in again.reply
+    assert (count(db, Complaint), count(db, Credit), count(db, AuditLog)) == before
+
+
+def test_new_complaint_becomes_part_of_history(db):
+    order = fresh_order(db, "honest_rare", late=True)
+    first = complain(db, order, "It was late.")
+    other = next(
+        o
+        for o in db.exec(select(Order).where(Order.user_id == order.user_id)).all()
+        if o.id != order.id
+        and db.exec(select(Complaint).where(Complaint.order_id == o.id)).first() is None
+    )
+    second = complain(db, other, "It was late.", now=NOW + timedelta(hours=1))
+    assert second.risk.features.complaints_30d == first.risk.features.complaints_30d + 1
+    assert second.risk.recent_complaints[0].complaint_id == first.complaint_id
+
+
+@pytest.mark.parametrize(
+    ("user_id", "order_id"),
+    [(10**6, 1), (1, 10**6)],
+)
+def test_unknown_user_or_order_is_rejected(db, user_id, order_id):
+    with pytest.raises(ComplaintError):
+        handle_complaint(
+            db, MockLLM(), ComplaintRequest(user_id=user_id, order_id=order_id, message="late"), NOW
+        )
+
+
+def test_order_of_another_user_is_rejected(db):
+    order = db.exec(select(Order)).first()
+    other_user = order.user_id + 1
+    with pytest.raises(ComplaintError, match="does not belong"):
+        handle_complaint(
+            db, MockLLM(), ComplaintRequest(user_id=other_user, order_id=order.id, message="x"), NOW
+        )
+
+
+@pytest.mark.parametrize("text", ["", "x" * 2001])
+def test_message_length_is_validated(text):
+    with pytest.raises(ValidationError):
+        ComplaintRequest(user_id=1, order_id=1, message=text)
+
+
+def test_live_mode_still_decides_when_every_model_call_fails(db):
+    """No network in tests: every call raises, so every agent falls back."""
+    from tests.fakes import FakeClient
+
+    llm = LiveLLM(
+        FakeClient(default=ConnectionError("offline")),
+        Settings("live", "small-model", "large-model", ":memory:", True),
+    )
+    order = fresh_order(db, "honest_rare", late=True)
+    case = complain(db, order, "The courier arrived very late.", llm=llm)
+
+    assert case.status == "decided" and case.tier == 1  # same decision as mock mode
+    sources = {t.agent: t.source for t in case.trace}
+    assert sources == {
+        "intake": "fallback",
+        "evidence": "fallback",
+        "risk": "code",
+        "policy": "fallback",
+        "rules_engine": "code",
+        "response": "fallback",
+    }
+    assert db.get(AuditLog, case.case_id).llm_mode == "live"

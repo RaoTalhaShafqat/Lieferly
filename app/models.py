@@ -86,7 +86,9 @@ class Complaint(SQLModel, table=True):
     text: str
     photo_provided: bool = False
     created_at: datetime = Field(index=True)
-    is_genuine: bool  # EVAL ONLY: was the order really bad?
+    # EVAL ONLY: was the order really bad? None for complaints that come in
+    # through the chat, where nobody knows the truth.
+    is_genuine: bool | None = None
 
 
 class Credit(SQLModel, table=True):
@@ -116,7 +118,12 @@ class Device(SQLModel, table=True):
 
 
 class AuditLog(SQLModel, table=True):
-    """One row per /chat decision (filled from Milestone 2)."""
+    """One row per complaint decision, written by the orchestrator.
+
+    Everything needed to explain the decision later is stored as JSON text:
+    what the customer wrote, what intake understood, the evidence, the
+    features, the score/tier/credit, the reasons and the cited clauses.
+    """
 
     __tablename__ = "audit_log"
 
@@ -124,13 +131,19 @@ class AuditLog(SQLModel, table=True):
     created_at: datetime
     user_id: int = Field(foreign_key="users.id", index=True)
     order_id: int = Field(foreign_key="orders.id")
+    complaint_id: int | None = Field(default=None, foreign_key="complaints.id")
     category: str
+    intake_json: str = "{}"
+    evidence_json: str = "{}"
     features_json: str
     score: float
     tier: int
     credit_eur: float
     reasons_json: str
     clauses_json: str = "[]"
+    reply: str = ""  # what the customer was told
+    llm_mode: str = "mock"  # mock | live
+    sources_json: str = "{}"  # per agent: mock / live / fallback
 
 
 class ReviewQueue(SQLModel, table=True):

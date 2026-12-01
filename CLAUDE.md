@@ -18,17 +18,18 @@ Refund-abuse triage for a fictional food-delivery app ("Lieferly"). A multi-agen
 app/
   main.py            # FastAPI app + routes
   agents/            # orchestrator.py, intake.py, evidence.py, risk.py, policy.py, response.py
-  tools/             # functions agents can call (DB queries); pure + typed
+  tools/             # orders.py, history.py, policy.py: functions agents can call; pure + typed
   rules/engine.py    # scoring + tiers (no LLM imports allowed here)
   rules/config.py    # loads + validates config/risk_weights.yaml
   features.py        # risk feature computation + evidence from order timeline
   db.py              # SQLite engine + table creation
   models.py          # pydantic/SQLModel schemas
   llm.py             # single wrapper: live Anthropic client OR mock
+  settings.py        # env vars + tiny .env loader
 config/risk_weights.yaml
 data/policy/*.md     # policy clauses for RAG
 frontend/index.html  # single page, plain JS, no build step
-scripts/generate_data.py, scripts/evaluate.py
+scripts/generate_data.py, scripts/try_complaint.py, scripts/evaluate.py
 tests/
 reports/
 ```

@@ -70,6 +70,16 @@ Also relevant: GDPR Art. 22 (no fully automated decisions with significant effec
 | Policy | category | `search_policy(query)` over `data/policy/*.md` | relevant clause IDs + short text |
 | Response | decision + case | none | customer-facing message (German or English, matching the user) |
 
+Implementation notes (Milestone 2):
+- The orchestrator is plain Python with a fixed order (intake → evidence → risk → policy → rules engine → response → save). No model chooses the next step.
+- **Which agents use a model:** intake, policy (choosing among retrieved clauses) and response use `MODEL_SMALL` with structured output (`messages.parse` → pydantic). Evidence runs a real tool-use loop in live mode, but only to write a summary for the admin: the `EvidenceReport` numbers the engine uses are always computed by code. Risk uses no model.
+- **Fallback:** in live mode, any failed or declined model call falls back to the deterministic mock answer for that agent, so a customer always gets a reply. `audit_log.sources_json` records `mock` / `live` / `fallback` per agent.
+- **Reply checks (code):** a reply is replaced by a fixed template if it contains fraud/abuse/Betrug/Missbrauch, names a euro amount different from the engine's credit, or leaves out a paid credit. The Response agent never sees the score, features or reasons.
+- **Policy retrieval:** TF-IDF over `data/policy/*.md` (8 Lieferly clauses in our own wording, numbered like §1). The model may only cite retrieved clause ids; the clauses behind the decision itself (credit, expiry, photo, human review) are added by code.
+- **One complaint per order:** a repeat complaint gets an "already handled" reply, no new credit and no audit row.
+- **Persistence:** each decision saves the complaint (`is_genuine = NULL`), a credit for tier 1/3, one `audit_log` row (intake, evidence, features, score, tier, credit, reasons, clauses, reply, mode, sources) and a `review_queue` row for tier 4, in one transaction.
+- **Known limitation:** the intake category influences `claim_contradicted`. A model misclassification (or a message written to steer it) could move a cold/late claim into another category. The message is passed as tagged data and the system prompt says to ignore instructions inside it; measuring this is part of Milestone 4.
+
 ### 3.2 Risk features (computed in Python, not by the LLM)
 - `complaints_30d`, `complaints_90d`
 - `complaint_rate` = complaints / orders (90d)
@@ -142,11 +152,11 @@ The customer **never** sees the words fraud/abuse. Restricting an account is a h
 - Results written to `reports/eval.md` with a chart
 
 ## 9. Tech & config
-Python 3.12 · FastAPI · pydantic v2 · SQLite + SQLModel · Anthropic SDK / Claude Agent SDK · sentence-transformers (optional) · scikit-learn · pytest · ruff · Docker.
+Python 3.12 · FastAPI · pydantic v2 · SQLite + SQLModel · Anthropic Python SDK (Messages API; the Claude Agent SDK is not needed for a fixed pipeline) · sentence-transformers (optional) · scikit-learn · pytest · ruff · Docker.
 
 LLM settings:
 - `LLM_MODE=mock|live` (mock = deterministic stub so dev and tests cost €0).
-- Models: a small Haiku-class model for intake/response, a larger model only if needed. Model names come from env vars.
+- Models: a small Haiku-class model for intake/response, a larger model only if needed. Model names come from env vars (defaults: `MODEL_SMALL=claude-haiku-5-5`, `MODEL_LARGE=claude-opus-5-5`).
 - `ANTHROPIC_API_KEY` from `.env` (never committed). Note: the Claude Pro plan does not include API usage; live mode needs separate API credits.
 
 ## 10. Milestones
