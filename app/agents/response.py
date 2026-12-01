@@ -1,0 +1,157 @@
+"""Response agent: write the reply the customer sees.
+
+It only gets what the customer may know: the category, the action, the credit
+amount and expiry. It never sees the risk score, features or reasons, so it
+can't leak them.
+
+Two checks in code run on every reply, live or mock (CLAUDE.md hard rules 1+3):
+- no "fraud"/"abuse" (or German equivalents) anywhere in the text;
+- every euro amount in the text equals the credit the engine decided, and a
+  paid credit is actually mentioned.
+If a reply fails a check it is thrown away and a safe template is used.
+"""
+
+import re
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.llm import LLM, Answer
+
+Language = Literal["de", "en"]
+
+
+class ResponseContext(BaseModel):
+    language: Language
+    category: str
+    claim_summary: str
+    tier: int  # 1..4, or 0 for "already handled" (duplicate complaint)
+    credit_eur: float
+    credit_expires_on: date | None
+
+
+class ReplyDraft(BaseModel):
+    reply: str
+
+
+class ResponseResult(BaseModel):
+    reply: str
+    guard: str | None = None  # which check rejected the model's draft, if any
+
+
+SYSTEM = """You write replies for Lieferly's food-delivery customer support chat.
+Write a short, warm reply (2-4 sentences) in the customer's language.
+Follow the decision you are given exactly:
+- tier 1: apologise and confirm the credit amount and its expiry date
+- tier 2: apologise and ask for a photo of the order so the complaint can be completed
+- tier 3: apologise and offer the stated goodwill credit and its expiry date
+- tier 4: apologise and say a colleague will review the case within 24 hours
+- tier 0: say the complaint about this order was already received and is being handled
+Mention no money amount other than the one given. Never promise anything not
+listed. Never accuse the customer and never use the words fraud or abuse."""
+
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
+             "September", "October", "November", "December"]  # fmt: skip
+
+# Words a customer must never see. Prefix match, so "abusive"/"Betrugsfall" count too.
+FORBIDDEN = re.compile(r"\b(fraud|abus|betrug|betrüg|missbrauch)", re.IGNORECASE)
+# Euro amounts like "€6.00", "€ 6", "6,00 €", "6 EUR", "6 Euro".
+AMOUNT = re.compile(
+    r"€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b|euro)", re.IGNORECASE
+)
+
+
+def money(amount: float, lang: Language) -> str:
+    return f"{amount:.2f} €".replace(".", ",") if lang == "de" else f"€{amount:.2f}"
+
+
+def day(d: date, lang: Language) -> str:
+    return d.strftime("%d.%m.%Y") if lang == "de" else f"{d.day} {MONTHS_EN[d.month - 1]} {d.year}"
+
+
+# Safe, fixed replies (mock mode and fallback). Tier 0 = complaint already handled.
+TEMPLATES: dict[str, dict[int, str]] = {
+    "en": {
+        0: "We've already received your complaint about this order and are working on it.",
+        1: "We're sorry about this. We've added {amount} in credit to your account, "
+        "valid until {until}.",
+        2: "We're sorry about this. Could you send us a photo of the order? "
+        "We'll complete your complaint as soon as we have it.",
+        3: "We're sorry about this. As a goodwill gesture we've added {amount} in credit, "
+        "valid until {until}.",
+        4: "We're sorry about this. A colleague will review your case within 24 hours "
+        "and get back to you.",
+    },
+    "de": {
+        0: "Wir haben deine Reklamation zu dieser Bestellung bereits erhalten "
+        "und kümmern uns darum.",
+        1: "Das tut uns leid. Wir haben dir {amount} Guthaben gutgeschrieben, gültig bis {until}.",
+        2: "Das tut uns leid. Kannst du uns bitte ein Foto der Bestellung schicken? "
+        "Dann schließen wir deine Reklamation ab.",
+        3: "Das tut uns leid. Als Geste des guten Willens schreiben wir dir {amount} "
+        "Guthaben gut, gültig bis {until}.",
+        4: "Das tut uns leid. Eine Kollegin oder ein Kollege prüft deinen Fall innerhalb "
+        "von 24 Stunden und meldet sich bei dir.",
+    },
+}
+
+
+def template_reply(ctx: ResponseContext) -> str:
+    until = day(ctx.credit_expires_on, ctx.language) if ctx.credit_expires_on else ""
+    return TEMPLATES[ctx.language][ctx.tier].format(
+        amount=money(ctx.credit_eur, ctx.language), until=until
+    )
+
+
+def amounts_in(text: str) -> list[float]:
+    """All euro amounts written in the text, as numbers."""
+    found = []
+    for m in AMOUNT.finditer(text):
+        raw = m.group(1) or m.group(2)
+        found.append(float(raw.replace(",", ".")))
+    return found
+
+
+def check_reply(reply: str, ctx: ResponseContext) -> str | None:
+    """None if the reply is safe, otherwise the name of the failed check.
+
+    This is a safety check on the model's text, not data extraction: the
+    numbers we compare against come from the rules engine.
+    """
+    if not reply.strip():
+        return "empty_reply"
+    if FORBIDDEN.search(reply):
+        return "forbidden_word"
+    amounts = amounts_in(reply)
+    if any(abs(a - ctx.credit_eur) > 0.005 for a in amounts):
+        return "wrong_amount"
+    if ctx.credit_eur > 0 and not amounts:
+        return "missing_amount"
+    return None
+
+
+def run_response(llm: LLM, ctx: ResponseContext) -> Answer[ResponseResult]:
+    credit = money(ctx.credit_eur, ctx.language) if ctx.credit_eur else "none"
+    until = day(ctx.credit_expires_on, ctx.language) if ctx.credit_expires_on else "-"
+    decision = (
+        f"tier: {ctx.tier}\ncredit: {credit}\ncredit valid until: {until}\n"
+        f"language: {ctx.language}\ncategory: {ctx.category}\ncomplaint: {ctx.claim_summary}"
+    )
+    answer = llm.parse(
+        system=SYSTEM,
+        prompt=f"Decision:\n{decision}",
+        output=ReplyDraft,
+        mock=lambda: ReplyDraft(reply=template_reply(ctx)),
+        effort="low",
+    )
+    reply = answer.value.reply.strip()
+    guard = check_reply(reply, ctx)
+    if guard:
+        reply = template_reply(ctx)  # the template always passes the checks
+    return Answer(
+        value=ResponseResult(reply=reply, guard=guard),
+        source=answer.source,
+        model=answer.model,
+        note=answer.note,
+    )
