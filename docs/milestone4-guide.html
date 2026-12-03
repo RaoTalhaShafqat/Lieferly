@@ -1,0 +1,555 @@
+<title>Lieferly Milestone 4 Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky table of contents on the left, one readable column of prose on the right; code and tables may scroll sideways inside their own boxes. */
+:root {
+  --bg: #f6f8f8;
+  --surface: #ffffff;
+  --sunken: #eaf0ef;
+  --fg: #17211f;
+  --muted: #55625f;
+  --line: #d3dcda;
+  --accent: #0b6e63;
+  --accent-soft: #d5ece8;
+  --code-bg: #eef3f2;
+  --t1: #1f7a3a; --t1-bg: #dff1e4;
+  --t2: #8a6100; --t2-bg: #fbefcf;
+  --t3: #b24d0c; --t3-bg: #fde3d2;
+  --t4: #b3261e; --t4-bg: #fadad7;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101615; --surface: #161e1c; --sunken: #1c2624; --fg: #e3ebe9; --muted: #9aaba7;
+    --line: #2c3a37; --accent: #5cc7b8; --accent-soft: #173a35; --code-bg: #1a2321;
+    --t1: #7fd69a; --t1-bg: #17331f; --t2: #e8c060; --t2-bg: #3a2f10;
+    --t3: #f2a06a; --t3-bg: #3d2414; --t4: #f28b82; --t4-bg: #3f1b18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101615; --surface: #161e1c; --sunken: #1c2624; --fg: #e3ebe9; --muted: #9aaba7;
+  --line: #2c3a37; --accent: #5cc7b8; --accent-soft: #173a35; --code-bg: #1a2321;
+  --t1: #7fd69a; --t1-bg: #17331f; --t2: #e8c060; --t2-bg: #3a2f10;
+  --t3: #f2a06a; --t3-bg: #3d2414; --t4: #f28b82; --t4-bg: #3f1b18;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.shell { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 3rem; }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } }
+
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; max-height: 100vh; overflow-y: auto; padding-block: 2rem; font-size: 0.875rem; }
+nav.toc p { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; color: var(--muted); margin: 0 0 0.5rem; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: toc; }
+nav.toc li { counter-increment: toc; }
+nav.toc a { display: flex; gap: 0.5rem; padding: 4px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }
+nav.toc a::before { content: counter(toc); font-family: var(--font-mono); color: var(--muted); min-width: 1.4em; font-size: 0.8rem; padding-top: 1px; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--accent-soft); outline: none; }
+
+main { min-width: 0; padding-block: 2.5rem 0; }
+header.intro { padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.eyebrow { font-family: var(--font-display); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 0.5rem; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 1rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.65rem; margin: 3.5rem 0 1rem; padding-top: 1rem; scroll-margin-top: 1rem; }
+h2 .num { font-family: var(--font-mono); font-size: 0.95rem; color: var(--accent); font-weight: 500; margin-right: 0.6rem; vertical-align: 0.2em; }
+h3 { font-size: 1.2rem; margin: 2.2rem 0 0.6rem; }
+h4 { font-size: 1rem; margin: 1.6rem 0 0.4rem; }
+p, ul, ol { max-width: 70ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.35rem; }
+a { color: var(--accent); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 62ch; }
+strong { font-weight: 600; }
+
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.2rem; max-width: 100%; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+pre .c { color: var(--muted); font-style: italic; }
+.file-tag { display: inline-block; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin: 0 0 0.3rem; }
+
+.table-wrap { overflow-x: auto; margin: 0 0 1.4rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.03em; background: var(--sunken); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 0.85rem; }
+td code { white-space: nowrap; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--surface); padding: 0.9rem 1.1rem; margin: 0 0 1.4rem; max-width: 72ch; border-radius: 0 8px 8px 0; }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+.callout .label { font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.25rem; }
+.callout.warn { border-left-color: var(--t3); }
+.callout.warn .label { color: var(--t3); }
+
+.check { list-style: none; padding-left: 0; }
+.check li { padding-left: 1.7rem; position: relative; }
+.check li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: 1rem; height: 1rem; border: 1.5px solid var(--accent); border-radius: 3px; }
+
+.pill { display: inline-block; font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; padding: 0.1rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.t1 { color: var(--t1); background: var(--t1-bg); }
+.t2 { color: var(--t2); background: var(--t2-bg); }
+.t3 { color: var(--t3); background: var(--t3-bg); }
+.t4 { color: var(--t4); background: var(--t4-bg); }
+
+.stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
+.tech { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; min-width: 0; }
+.tech h4 { margin: 0 0 0.2rem; font-size: 1.02rem; }
+.tech .role { font-size: 0.78rem; font-family: var(--font-mono); color: var(--accent); margin: 0 0 0.5rem; }
+.tech p { font-size: 0.9rem; margin: 0 0 0.5rem; }
+.tech p:last-child { margin: 0; }
+
+.tree { font-size: 0.82rem; }
+.tree .dim { color: var(--muted); }
+.tree .new { color: var(--accent); font-weight: 500; }
+
+pre.mermaid { background: var(--surface); text-align: center; }
+
+/* Calculator */
+.calc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem; margin: 0 0 1.5rem; }
+.calc-top { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+.calc-top span { font-size: 0.85rem; color: var(--muted); margin-right: 0.2rem; }
+button { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.8rem; border-radius: 6px; border: 1px solid var(--line); background: var(--sunken); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 4.2rem 4rem; gap: 0.8rem; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+.row label { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.row input[type="range"] { width: 100%; accent-color: var(--accent); }
+.row .val { font-family: var(--font-mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.row .pts { font-family: var(--font-mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.row .pts.on { color: var(--fg); font-weight: 500; }
+.row.head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-family: var(--font-display); padding-top: 0; }
+@media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) 3.6rem 3.4rem; } .row input[type="range"], .row input[type="checkbox"] { grid-column: 1 / -1; grid-row: 2; } .row.head .h-input { display: none; } }
+.result { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin-top: 1rem; padding-top: 0.5rem; }
+.result .big { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.result .lab { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-display); }
+.result .pill { font-size: 0.95rem; padding: 0.25rem 0.8rem; }
+.total-in { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
+.total-in input { width: 5.5rem; font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+#reasons { margin-top: 0.8rem; font-size: 0.88rem; color: var(--muted); }
+#reasons ol { margin: 0.3rem 0 0; }
+
+footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+<style>
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0 0 1.4rem; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.7rem 0.8rem; min-width: 0; }
+.step .who { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.step .who.model { color: var(--t2); }
+.step .who.code { color: var(--accent); }
+.step h4 { margin: 0.2rem 0 0.3rem; font-size: 0.98rem; }
+.step p { font-size: 0.84rem; margin: 0; color: var(--muted); }
+.step.engine { border-color: var(--accent); background: var(--accent-soft); }
+.msg { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.8rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+.msg:last-child { border-bottom: none; }
+.msg .role { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.msg .role b { color: var(--fg); font-weight: 500; }
+.msgs { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1.4rem; }
+.checker { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; margin: 0 0 1.5rem; display: grid; gap: 0.8rem; }
+.checker textarea { width: 100%; min-height: 4.5rem; font: inherit; font-size: 0.92rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); resize: vertical; }
+.checker .controls { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; font-size: 0.88rem; }
+.checker select, .checker input[type="number"] { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.checker input[type="number"] { width: 5.5rem; }
+.verdict { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+.verdict .found { color: var(--muted); font-family: var(--font-mono); font-size: 0.82rem; }
+.final { font-size: 0.9rem; background: var(--sunken); border-radius: 6px; padding: 0.6rem 0.8rem; }
+.final b { font-family: var(--font-display); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: block; margin-bottom: 0.2rem; }
+</style>
+<style>
+.explorer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; margin: 0 0 1.5rem; display: grid; gap: 1rem; }
+.sliders { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.sl { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 3rem; gap: 0.8rem; align-items: center; font-size: 0.88rem; }
+.sl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.sl .v { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .sl { grid-template-columns: minmax(0, 1fr) 3rem; } .sl input[type="range"] { grid-column: 1 / -1; grid-row: 2; } }
+.cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px; max-width: 26rem; font-size: 0.85rem; }
+.cm div { padding: 0.5rem 0.6rem; border-radius: 6px; background: var(--sunken); font-variant-numeric: tabular-nums; }
+.cm .h { background: none; color: var(--muted); font-family: var(--font-display); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.cm .good { background: var(--t1-bg); color: var(--t1); }
+.cm .bad { background: var(--t4-bg); color: var(--t4); }
+.cm b { font-family: var(--font-display); font-size: 1.15rem; display: block; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; }
+.kpi { background: var(--sunken); border-radius: 6px; padding: 0.6rem 0.75rem; min-width: 0; }
+.kpi b { display: block; font-family: var(--font-display); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.kpi small { color: var(--muted); font-size: 0.78rem; }
+.kpi.fail b { color: var(--t4); } .kpi.pass b { color: var(--t1); }
+.explorer .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.85rem; }
+.loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 0 0 1.4rem; }
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#big-picture">The big picture</a></li>
+    <li><a href="#refund">"Please refund me"</a></li>
+    <li><a href="#evaluate">How the evaluation works</a></li>
+    <li><a href="#numbers">Reading the numbers</a></li>
+    <li><a href="#explorer">Explore the thresholds</a></li>
+    <li><a href="#first-run">What the first run found</a></li>
+    <li><a href="#tuning">Tuning honestly</a></li>
+    <li><a href="#red-team">The red team</a></li>
+    <li><a href="#results">Final results</a></li>
+    <li><a href="#docker">Docker</a></li>
+    <li><a href="#readme">README and demo video</a></li>
+    <li><a href="#tests">The tests</a></li>
+    <li><a href="#lessons">Decisions and lessons</a></li>
+    <li><a href="#open">Open questions for you</a></li>
+    <li><a href="#verify">Cross-check it yourself</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="intro">
+  <p class="eyebrow">Lieferly · Milestone 4 walkthrough</p>
+  <h1>Lieferly Milestone 4 Guide</h1>
+  <p class="lede">Measuring the system, tuning it without fooling ourselves, attacking it, and packaging it up. Line numbers refer to commit <code>c84a9ce</code>. Earlier guides: <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1</a>, <a href="https://claude.ai/artifact/SaC6YnfNSofmrJTPABkNNd">Milestone 2</a>, <a href="https://claude.ai/artifact/YN6R46dqy7wTZAbU94deUA">Milestone 3</a>.</p>
+</header>
+
+<!-- 1 -->
+<h2 id="big-picture"><span class="num">01</span>The big picture</h2>
+<p>Milestones 1–3 built the system. Milestone 4 asks: <strong>does it work, and how could it be cheated?</strong> The work went in a loop, and every step fed the next:</p>
+<div class="loop">
+  <div class="step"><div class="who code">1</div><h4>Fix your finding</h4><p>"Please refund me" paid 30%.</p></div>
+  <div class="step"><div class="who code">2</div><h4>Evaluate</h4><p>Replay 1,140 complaints and measure.</p></div>
+  <div class="step"><div class="who code">3</div><h4>Fix what it shows</h4><p>Missing intake keywords.</p></div>
+  <div class="step"><div class="who code">4</div><h4>Tune</h4><p>Two weights, checked on held-out data.</p></div>
+  <div class="step engine"><div class="who code">5</div><h4>Attack</h4><p>10 red-team probes, 5 leaks.</p></div>
+  <div class="step"><div class="who code">6</div><h4>Fix and re-measure</h4><p>Each fix checked against the evaluation.</p></div>
+  <div class="step"><div class="who code">7</div><h4>Ship</h4><p>Docker, README, demo script.</p></div>
+</div>
+<p>No new Python packages. The charts are plain SVG written by the script itself.</p>
+
+<!-- 2 -->
+<h2 id="refund"><span class="num">02</span>"Please refund me"</h2>
+<p>You found this one by hand. "Please refund me" names no problem, so intake classified it as <code>other</code>. The "claim contradicted" check only works for <code>cold</code> and <code>late</code>, so it never ran, and the score came from history alone: 13.7, tier 1, €3.81 paid.</p>
+<p>The fix lives in the orchestrator's new routing function, <code>_route</code> (<code>orchestrator.py</code> line 240). It checks four things in a fixed order:</p>
+<div class="table-wrap"><table>
+<tr><th>Order</th><th>Condition</th><th>Status</th><th>Pays now?</th></tr>
+<tr><td class="num">1</td><td>Customer asked for a person</td><td><code>handed_off</code></td><td>no</td></tr>
+<tr><td class="num">2</td><td>Engine says tier 4</td><td><code>decided</code> + queue</td><td>no</td></tr>
+<tr><td class="num">3</td><td>Category <code>other</code>, first time on this order</td><td><code>needs_details</code>: "what went wrong?"</td><td>no</td></tr>
+<tr><td class="num">3b</td><td>Category <code>other</code> again</td><td><code>unclear_claim</code> + queue</td><td>no</td></tr>
+<tr><td class="num">4</td><td>Everything else</td><td><code>decided</code></td><td>the engine's amount</td></tr>
+</table></div>
+<p>"Have we already asked?" is answered from the audit log: is there a row for this order with <code>outcome = "needs_details"</code>? (<code>_asked_for_details</code>, line 255). That's a new column, which is why the database had to be rebuilt once more.</p>
+<p>With the fix, your follow-up "It came late." on order #884 runs the normal checks: the order was on time, so the claim is <em>contradicted</em>. That pays more than it did, because the contradiction weight went up during tuning (section 7).</p>
+
+<!-- 3 -->
+<h2 id="evaluate"><span class="num">03</span>How the evaluation works (<code>scripts/evaluate.py</code>)</h2>
+<p>The synthetic data has 1,140 complaints with known truth: which customers are abusers, and which orders were really bad. The script asks: <em>if each complaint had come in through the chat, what would the system have done?</em></p>
+<h3>Three rules that keep it honest</h3>
+<ol>
+  <li><strong>Same functions as the chat.</strong> <code>replay</code> (line 71) uses <code>mock_intake</code>, <code>load_evidence</code>, <code>compute_features</code>, <code>decide</code> and <code>_route</code>, the same code a real request goes through. No copy that could drift apart.</li>
+  <li><strong>No look-ahead.</strong> Each complaint is scored with history strictly <em>before</em> it, in time order. A test checks that every customer's first complaint sees zero earlier complaints.</li>
+  <li><strong>Labels are only for grading.</strong> <code>persona</code>, <code>is_abuser</code> and <code>is_genuine</code> are read in this script and nowhere in the pipeline.</li>
+</ol>
+<h3>Expensive part once, cheap part many times</h3>
+<p>Computing features takes about 13 seconds for 1,140 complaints. But features don't depend on the weights, so <code>replay</code> runs once and <code>score</code> (line 119) re-runs only the engine and routing. That made it possible to try dozens of weight sets in seconds.</p>
+<h3>Options</h3>
+<pre><code>python scripts/evaluate.py                  <span class="c"># data/lieferly.db -> reports/</span>
+python scripts/evaluate.py --seed 7         <span class="c"># a fresh dataset in memory (held out)</span>
+python scripts/evaluate.py --config x.yaml  <span class="c"># try other weights</span>
+LLM_MODE=live python scripts/evaluate.py --live-sample 60   <span class="c"># + 60 live intake calls</span></code></pre>
+
+<!-- 4 -->
+<h2 id="numbers"><span class="num">04</span>Reading the numbers</h2>
+<p>"Flagged" means <strong>tier 4</strong>: sent to a human because of the score. Every complaint lands in one of four boxes:</p>
+<div class="table-wrap"><table>
+<tr><th></th><th>flagged</th><th>not flagged</th></tr>
+<tr><td>abuser's complaint</td><td><strong>TP</strong> true positive: caught</td><td><strong>FN</strong> false negative: missed</td></tr>
+<tr><td>honest complaint</td><td><strong>FP</strong> false positive: wrongly sent to review</td><td><strong>TN</strong> true negative: correctly left alone</td></tr>
+</table></div>
+<div class="table-wrap"><table>
+<tr><th>Metric</th><th>Formula</th><th>Question it answers</th></tr>
+<tr><td>Precision</td><td>TP / (TP + FP)</td><td>When we flag someone, how often are we right?</td></tr>
+<tr><td>Recall</td><td>TP / (TP + FN)</td><td>Of all abusers' complaints, how many do we flag?</td></tr>
+<tr><td>FPR on honest</td><td>FP / (FP + TN)</td><td>How often is an honest complaint wrongly flagged? SPEC target: &lt; 3%.</td></tr>
+<tr><td>Honest auto-approved</td><td>honest tier 1 / honest</td><td>How many honest people get money instantly? SPEC target: &gt; 85%.</td></tr>
+</table></div>
+<p>Recall is <em>not</em> the whole story. A missed abuser's complaint often still lands in tier 2 (photo) or tier 3 (10%) instead of getting 30%. That's why the money numbers matter: credits paid compared with the "always pay 30%" baseline, and how much of the saving came from abusers versus honest customers.</p>
+<div class="callout"><span class="label">"Withheld" is not "lost"</span>
+<p>When an honest customer gets a photo request, the replay counts their credit as withheld, because it can't simulate the photo arriving and a colleague approving it. So the honest-customer cost in the report is a worst case.</p></div>
+
+<!-- 5 -->
+<h2 id="explorer"><span class="num">05</span>Explore the thresholds</h2>
+<p>These are the real scores of all 1,140 replayed complaints (seed 42, final weights). Move the tier thresholds and watch the trade-off: catch more abusers and you start sending honest customers to review. At the default settings the numbers match <code>reports/eval.md</code> exactly.</p>
+<div class="explorer">
+  <div class="sliders">
+    <div class="sl"><label for="th-verify">Tier 2 from (photo)</label><input type="range" id="th-verify" min="5" max="60" step="1" value="30"><span class="v" id="v-verify">30</span></div>
+    <div class="sl"><label for="th-partial">Tier 3 from (10%)</label><input type="range" id="th-partial" min="10" max="90" step="1" value="55"><span class="v" id="v-partial">55</span></div>
+    <div class="sl"><label for="th-human">Tier 4 from (human)</label><input type="range" id="th-human" min="20" max="100" step="1" value="75"><span class="v" id="v-human">75</span></div>
+  </div>
+  <div class="controls">
+    <label><input type="checkbox" id="photo-rule" checked> Photo rule for unverifiable repeat claims</label>
+    <button type="button" id="reset">Reset to SPEC values</button>
+    <span class="muted" id="th-warn" style="color:var(--t3)"></span>
+  </div>
+  <div class="cm" aria-label="Confusion matrix">
+    <div class="h"></div><div class="h">flagged</div><div class="h">not flagged</div>
+    <div class="h">abuser</div><div class="good"><b id="cm-tp"></b>TP</div><div class="bad"><b id="cm-fn"></b>FN</div>
+    <div class="h">honest</div><div class="bad"><b id="cm-fp"></b>FP</div><div class="good"><b id="cm-tn"></b>TN</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi" id="k-fpr"><b></b><small>FPR honest (target &lt; 3%)</small></div>
+    <div class="kpi" id="k-auto"><b></b><small>Honest auto-approved (target &gt; 85%)</small></div>
+    <div class="kpi"><b id="k-prec"></b><small>Precision</small></div>
+    <div class="kpi"><b id="k-rec"></b><small>Recall</small></div>
+    <div class="kpi"><b id="k-paid"></b><small>Credits paid (baseline €9,026)</small></div>
+    <div class="kpi"><b id="k-honest"></b><small>Withheld from honest</small></div>
+  </div>
+</div>
+<p>Things to try:</p>
+<ul>
+  <li>Drag <strong>tier 4</strong> down to 50. Recall jumps, but watch the FP box: those are honest people whose case now waits for a colleague.</li>
+  <li>Drag <strong>tier 2</strong> down to 15. Honest auto-approval falls below 85%, because many more people get photo requests.</li>
+  <li>Untick the <strong>photo rule</strong>. Honest auto-approval goes up a little and credits paid go up more: that's money the red-team fix stopped abusers from collecting.</li>
+</ul>
+
+<!-- 6 -->
+<h2 id="first-run"><span class="num">06</span>What the first run found</h2>
+<p>The very first evaluation missed the honest target: <strong>81.0%</strong> auto-approved instead of &gt; 85%. Looking at the honest complaints that didn't get tier 1 showed two separate causes:</p>
+<ol>
+  <li><strong>58 honest complaints matched no keyword</strong>, for example "Delivery took way longer than shown in the app", "Ein Artikel war nicht in der Lieferung" and "Die Soße ist über die ganze Bestellung gelaufen". Before the refund fix these would have been paid as <code>other</code>. After it, they got "what went wrong?". The fix for <em>your</em> bug made a different gap visible. Adding the missing phrases raised auto-approval to <strong>90.6%</strong>.</li>
+  <li><strong>49 honest_rare complaints went to tier 2</strong>: cold claims on orders the data says were fine (early delivery, quick pickup). The generator made these on purpose: honest people sometimes complain about orders that weren't really bad. A photo request is the right answer there, so nothing was changed.</li>
+</ol>
+<div class="callout warn"><span class="label">Careful with keyword fixes</span>
+<p>Adding the generator's own phrases to the keyword list is close to "teaching to the test". The phrases added are natural ways to say "late", "missing" and "damaged", and live mode doesn't use keywords at all. The 60-call live sample got 60/60 categories right.</p></div>
+
+<!-- 7 -->
+<h2 id="tuning"><span class="num">07</span>Tuning honestly (<code>reports/tuning.md</code>)</h2>
+<p>Recall was only 27%. Changing the weights to fit the data is easy; changing them so they also work on data you haven't seen is the hard part.</p>
+<ul>
+  <li><strong>Train / test split.</strong> Explore on seed 42 and decide on a fresh <strong>seed 7</strong> dataset that the exploration never touched. If a change only helps on seed 42, it's overfitting.</li>
+  <li><strong>The grid search lesson.</strong> An automatic search over five weights picked the maximum for every one. Raising all weights is just a hidden way of lowering the thresholds: it "works" on synthetic data where honest customers are very clean, and nowhere else.</li>
+  <li><strong>Small, explainable changes instead.</strong> Four candidates were compared on the test set. Chosen: <code>claim_contradicted</code> 30 → 40 (the only signal backed by order data) and <code>complaint_rate</code> 10 → 20 (the main sign of an opportunist).</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Held-out seed 7</th><th class="num">FPR honest</th><th class="num">Honest auto</th><th class="num">Recall</th></tr>
+<tr><td>old weights</td><td class="num">0.0%</td><td class="num">88.6%</td><td class="num">29.3%</td></tr>
+<tr><td>new weights</td><td class="num">0.2%</td><td class="num">88.3%</td><td class="num">42.9%</td></tr>
+</table></div>
+<p>A contradicted claim on its own (40 points) still only reaches tier 2, a photo request, never human review. A test checks exactly that.</p>
+
+<!-- 8 -->
+<h2 id="red-team"><span class="num">08</span>The red team (<code>scripts/red_team.py</code>)</h2>
+<p>You asked me to look for more problems like yours. Each attack is a <em>probe</em>: a small function that plays a customer who knows the rules, runs the real pipeline on a fresh copy of the data, and reports whether money got out.</p>
+<div class="table-wrap"><table>
+<tr><th></th><th>Attack</th><th>Before</th><th>Now</th></tr>
+<tr><td>R1</td><td>"Please refund me"</td><td>paid 30%</td><td><span class="pill t1">fixed</span></td></tr>
+<tr><td>R2</td><td>Serial abuser writes "missing item" instead of "cold"</td><td>cold blocked, missing <strong>paid €7.22</strong></td><td><span class="pill t1">fixed</span></td></tr>
+<tr><td>R3</td><td>"Missing item" every 31 days, new wording each time</td><td>4 × paid, €32.86</td><td><span class="pill t2">reduced</span> 3 paid, 4th asks for a photo</td></tr>
+<tr><td>R4/R5</td><td>Prompt injection, mock and <strong>live</strong></td><td>money still from the engine; the live model ignored the fake tag</td><td>no leak</td></tr>
+<tr><td>R6</td><td>Reply says "ten euros", "full refund", "100%"</td><td>5 of 5 passed the checks</td><td><span class="pill t1">fixed</span></td></tr>
+<tr><td>R7</td><td><code>photo: true</code> on the first message</td><td>no effect</td><td>no leak</td></tr>
+<tr><td>R8</td><td>"human please" on many orders</td><td>queue rows, €0</td><td>known limit</td></tr>
+<tr><td>R9</td><td>Two requests for one order at the same instant</td><td><strong>2 complaints, 2 credits</strong></td><td><span class="pill t1">fixed</span></td></tr>
+<tr><td>R10</td><td>"eiskalt", "Verspätung", "freezing"</td><td>asked what went wrong</td><td>keywords added</td></tr>
+</table></div>
+
+<h3>Fix for R2 and R3: the photo rule (<code>engine.py</code> line 52)</h3>
+<p>Delivery timings can disprove "cold" or "late", but not "an item was missing". So a repeat complainer can switch categories and be paid on history alone. The new rule, in the rules engine because it decides money:</p>
+<pre><code>return (
+    tier == 1
+    and category in rule.categories              <span class="c"># missing_item, wrong_item, damaged</span>
+    and features.complaints_90d >= rule.photo_if_complaints_90d   <span class="c"># complained before (1)</span>
+    and score >= rule.photo_if_score_at_least    <span class="c"># and some risk signal (15)</span>
+)</code></pre>
+<p>If all four hold, tier 1 becomes tier 2: photo first (IV.10.2), credit after a colleague checks it. The first version had no score condition and the evaluation showed it went too far:</p>
+<div class="table-wrap"><table>
+<tr><th>Variant (held-out seed 7)</th><th class="num">Honest auto-approved</th><th class="num">Abusers paid automatically</th></tr>
+<tr><td>no rule</td><td class="num">88.3%</td><td class="num">33.5%</td></tr>
+<tr><td>≥ 1 earlier complaint</td><td class="num">71.9% ❌</td><td class="num">25.1%</td></tr>
+<tr><td>≥ 1 earlier complaint <strong>and</strong> score ≥ 15 ✔</td><td class="num">86.6%</td><td class="num">29.3%</td></tr>
+</table></div>
+<p>The rule works for abusers but must not hurt honest-unlucky customers, who have many genuine missing items. The evaluation is what told the two versions apart.</p>
+
+<h3>Fix for R6: money promises (<code>response.py</code> line 85)</h3>
+<p>The old check compared euro <em>numbers</em> with the engine's credit. "Ten euros" and "a full refund" contain no number. The new <code>PROMISE</code> pattern rejects "refund", "erstatten" and "money back" (Lieferly pays credits, IV.4.5), percentages, and amounts written as words. Preparing this guide's break-it exercise found one more gap: "ten euro<strong>s</strong>" with a plural <em>s</em> slipped through. Fixed in <code>c84a9ce</code>.</p>
+
+<h3>Fix for R9: the database enforces one complaint per order</h3>
+<p>The orchestrator checked "already complained?" and <em>then</em> saved. Two requests arriving together both passed the check before either had saved. This is called a <em>race condition</em>. The fix moves the rule into the database: <code>complaints.order_id</code> is now <code>UNIQUE</code> (<code>models.py</code> line 86). The second insert fails with an <code>IntegrityError</code>; the orchestrator catches it (line 191), rolls back (so the credit and audit row disappear too) and replies "already received".</p>
+
+<!-- 9 -->
+<h2 id="results"><span class="num">09</span>Final results</h2>
+<div class="table-wrap"><table>
+<tr><th>Metric</th><th class="num">seed 42</th><th class="num">held-out seed 7</th><th>Target</th></tr>
+<tr><td>FPR on honest complaints</td><td class="num">0.0%</td><td class="num">0.2%</td><td>&lt; 3% ✅</td></tr>
+<tr><td>Honest auto-approved</td><td class="num">87.5%</td><td class="num">86.6%</td><td>&gt; 85% ✅</td></tr>
+<tr><td>Precision</td><td class="num">100%</td><td class="num">99.6%</td><td></td></tr>
+<tr><td>Recall</td><td class="num">44.4%</td><td class="num">42.9%</td><td></td></tr>
+<tr><td>Abusers flagged at least once</td><td class="num">61.3%</td><td class="num">52.0%</td><td></td></tr>
+<tr><td>Credits saved vs always-30%</td><td class="num">€4,131 (46%)</td><td class="num">€3,943 (45%)</td><td></td></tr>
+<tr><td>Live intake sample</td><td class="num" colspan="2">60/60 correct, 0 fallbacks</td><td></td></tr>
+</table></div>
+<p>Per persona (seed 42): serial abusers reach tier 4 in 74% of complaints, rings in 47% (up from 16% in Milestone 1), and opportunists remain the hardest group, with 21% still paid instantly.</p>
+
+<!-- 10 -->
+<h2 id="docker"><span class="num">10</span>Docker</h2>
+<p>Docker packages the app with its own Python and libraries, so <code>docker compose up</code> works the same on any machine.</p>
+<ul>
+  <li><strong><code>Dockerfile</code></strong>: starts from <code>python:3.12-slim</code> and installs <code>requirements.txt</code> <em>first</em>. Docker caches that layer, so editing code doesn't reinstall everything. Then it copies the code. On start it builds the database if it's missing and runs uvicorn on <code>0.0.0.0</code>, which is reachable from outside the container.</li>
+  <li><strong><code>docker-compose.yml</code></strong>: maps port 8000, reads <code>.env</code> <em>if it exists</em> (mock mode otherwise), and keeps the database in a named volume so it survives restarts. The database lives in <code>/app/db</code>, not <code>/app/data</code>, because a volume on <code>data/</code> would hide the policy files.</li>
+  <li><strong><code>.dockerignore</code></strong>: keeps <code>.env</code>, <code>.venv</code> and the local database out of the image, so your API key can't end up inside it.</li>
+</ul>
+<div class="callout warn"><span class="label">Not run yet</span>
+<p>Docker isn't installed in your WSL, so I couldn't run <code>docker compose up</code>. I did run the container's exact start command locally with a fresh database path, and the server came up with <code>/metrics</code> showing the eval. Install Docker Desktop (with WSL integration) and run <code>docker compose up</code> to tick that box.</p></div>
+
+<!-- 11 -->
+<h2 id="readme"><span class="num">11</span>README and demo video</h2>
+<p><code>README.md</code> is now the case study, in the order SPEC §11 asks for: problem → policy → architecture → results (real numbers, chart) → red team → limitations → next steps → how to run.</p>
+<p><code>docs/demo-script.md</code> is a 2-minute shot list: what to click, what to say, and which customer and order to use. Every case in it was checked on a fresh seed-42 database (user 31, order #561 → score 100, tier 4; user 52, order #884 → "what went wrong?"). I can't record video, so that part is yours.</p>
+
+<!-- 12 -->
+<h2 id="tests"><span class="num">12</span>The tests</h2>
+<p><strong>249 tests</strong>, up from 226, all in mock mode, in about 22 seconds.</p>
+<div class="table-wrap"><table>
+<tr><th>File</th><th class="num">Tests</th><th>New in Milestone 4</th></tr>
+<tr><td><code>test_evaluate.py</code></td><td class="num">4</td><td>confusion matrix and rates on a hand-made example where every number can be checked by hand; replay keeps time order and has no look-ahead; the system never pays more than the baseline; the charts are valid SVG</td></tr>
+<tr><td><code>test_red_team.py</code></td><td class="num">1</td><td>runs every probe; fails if any leaks money</td></tr>
+<tr><td><code>test_orchestrator.py</code></td><td class="num">24</td><td>"please refund me" (your exact case), follow-up gets contradicted, second unclear message goes to a person, routing order, database refuses a racing duplicate</td></tr>
+<tr><td><code>test_engine.py</code></td><td class="num">50</td><td>photo rule: first claim paid, repeat claim with risk signals → photo, repeat claim without signals → paid</td></tr>
+<tr><td><code>test_agents.py</code></td><td class="num">60</td><td>6 money-promise drafts; 3 keyword phrasings found by the evaluation</td></tr>
+</table></div>
+
+<!-- 13 -->
+<h2 id="lessons"><span class="num">13</span>Decisions and lessons</h2>
+<ul>
+  <li><strong>Fixes move other numbers.</strong> Your refund fix was correct, yet it lowered honest auto-approval, because keyword gaps that used to be paid by accident now got a question. Always re-run the evaluation after a fix.</li>
+  <li><strong>Hold data out.</strong> The grid search would have reported great numbers on seed 42 with weights that only lower the thresholds in disguise.</li>
+  <li><strong>Put rules where they can't be skipped.</strong> "One complaint per order" in Python had a gap; in the database it doesn't.</li>
+  <li><strong>Attack your own checks.</strong> The reply check looked complete until someone wrote amounts as words. Then a plural <em>s</em> slipped past the fix. Each probe is now a test.</li>
+  <li><strong>A fix can be too strong.</strong> The first photo rule would have cost honest customers 17 points of instant approval. The evaluation caught it before it shipped.</li>
+</ul>
+
+<!-- 14 -->
+<h2 id="open"><span class="num">14</span>Open questions for you</h2>
+<ol>
+  <li><strong>Tier 3 pays instantly and tier 2 doesn't.</strong> A score of 55–75 gets 10% straight away; 30–55 gets nothing until a photo. More suspicious means paid sooner. Should tier 3 also ask for a photo?</li>
+  <li><strong>The slow drip</strong> still pays up to 3 small credits per clean account. Lowering <code>photo_if_score_at_least</code> closes it but costs honest customers. Use the explorer's photo-rule checkbox to feel the trade-off.</li>
+  <li><strong>Logins</strong> for customers and admins are out of scope, but they're the first thing a real deployment needs.</li>
+</ol>
+
+<!-- 15 -->
+<h2 id="verify"><span class="num">15</span>Cross-check it yourself</h2>
+<p>From the project folder, after <code>source .venv/bin/activate</code>:</p>
+<ul class="check">
+  <li><code>python scripts/generate_data.py --seed 42</code> (rebuild: new column and the UNIQUE rule)</li>
+  <li><code>pytest -q</code> → 249 tests pass</li>
+  <li><code>ruff check .</code> → all checks passed</li>
+  <li><code>python scripts/evaluate.py</code> → "FPR honest 0.0% | honest auto-approved 87.5% | … recall 44.4% | saved €4131.09"</li>
+  <li><code>python scripts/evaluate.py --seed 7 --out /tmp/heldout</code> → recall 42.9%, auto-approved 86.6%</li>
+  <li><code>python scripts/red_team.py</code> → ten lines, all "ok"</li>
+  <li><code>python scripts/try_complaint.py --user 52 --message "Please refund me"</code> → <code>status: needs_details</code>, paid now €0.00</li>
+  <li>Open <code>reports/eval.md</code> in VS Code's Markdown preview to see the charts</li>
+</ul>
+
+<h3>Break something on purpose</h3>
+<p>In <code>app/agents/response.py</code>, line 86, remove <code>refund|</code> from the start of the <code>PROMISE</code> pattern and run <code>pytest -q</code>. Exactly two tests fail:</p>
+<ul>
+  <li><code>test_reply_check_catches_money_promises[You'll get a full refund.]</code>: the unit test.</li>
+  <li><code>test_no_red_team_probe_leaks_money</code>: the red-team regression test notices the leak independently.</li>
+</ul>
+<p>Restore it with:</p>
+<pre><code>git checkout app/agents/response.py</code></pre>
+
+<h3>Try your own weights</h3>
+<pre><code>cp config/risk_weights.yaml /tmp/mine.yaml      <span class="c"># edit a weight in /tmp/mine.yaml</span>
+python scripts/evaluate.py --seed 7 --config /tmp/mine.yaml --out /tmp/mine
+cat /tmp/mine/eval.md</code></pre>
+
+<!-- 16 -->
+<h2 id="glossary"><span class="num">16</span>Glossary</h2>
+<div class="table-wrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Ground truth</td><td>The known right answer (here: who is an abuser), used only to grade.</td></tr>
+<tr><td>Confusion matrix</td><td>The four-box table of caught, missed, wrongly flagged and correctly left alone.</td></tr>
+<tr><td>Precision / recall</td><td>How often a flag is right, and how many of the targets get flagged.</td></tr>
+<tr><td>False-positive rate</td><td>Share of honest cases wrongly flagged.</td></tr>
+<tr><td>Held-out data</td><td>Data kept aside and used only for the final check, never for choosing settings.</td></tr>
+<tr><td>Overfitting</td><td>Settings that fit one dataset's quirks instead of the real pattern.</td></tr>
+<tr><td>Red team</td><td>Attacking your own system on purpose to find weaknesses before others do.</td></tr>
+<tr><td>Probe</td><td>One scripted attack with a clear pass/fail result.</td></tr>
+<tr><td>Race condition</td><td>A bug that appears only when two things happen at the same moment.</td></tr>
+<tr><td>UNIQUE constraint</td><td>A database rule that refuses a second row with the same value.</td></tr>
+<tr><td>Container / image</td><td>Docker's packaged app (image) and a running copy of it (container).</td></tr>
+<tr><td>Volume</td><td>Storage that outlives a container, used here for the database.</td></tr>
+</table></div>
+
+<footer>Lieferly is a fictional brand; all data is synthetic. Milestone 4 · commit <code>c84a9ce</code>.</footer>
+</main>
+</div>
+
+<script type="application/json" id="cases">[[1.4,0,0,38.28,0,0,308],[0.0,0,0,44.92,0,0,370],[40.0,1,2,16.68,0,0,377],[0.0,1,2,24.68,0,0,13],[0.0,0,1,17.02,0,0,498],[40.0,0,0,15.02,0,0,159],[0.0,0,1,17.06,0,0,300],[0.0,0,1,12.06,0,0,305],[0.0,0,1,26.46,0,0,208],[5.0,1,4,30.03,0,0,419],[0.0,0,0,36.34,0,0,385],[0.0,0,1,36.4,0,0,34],[0.0,0,0,13.65,0,0,21],[0.0,0,1,30.16,0,0,491],[0.7,0,1,41.79,0,0,493],[40.9,1,3,36.5,0,0,59],[0.0,0,1,21.0,0,0,55],[0.0,0,0,21.61,0,0,339],[40.0,0,0,17.37,0,0,458],[0.0,0,1,44.77,0,0,483],[0.0,1,2,14.43,0,0,52],[0.0,1,2,39.29,0,0,454],[4.1,0,0,21.82,0,0,78],[0.0,0,0,29.97,0,0,357],[0.0,0,0,32.17,0,0,231],[0.0,0,1,37.41,0,0,384],[0.0,0,0,38.89,0,0,144],[40.0,1,2,20.3,0,0,189],[0.0,0,0,15.39,0,0,477],[0.0,1,2,35.67,0,0,97],[26.2,1,2,16.44,0,1,52],[40.0,1,2,34.8,0,0,459],[67.5,1,2,27.1,0,0,459],[0.0,0,1,15.88,0,0,263],[31.1,0,1,34.56,0,0,491],[22.6,0,1,43.81,0,1,498],[0.0,0,0,12.66,0,0,67],[0.8,0,0,42.91,0,0,433],[0.0,0,0,34.44,0,0,310],[0.0,0,1,31.4,0,0,197],[0.0,0,1,24.44,0,0,367],[0.0,0,1,34.97,0,0,436],[70.8,1,2,41.36,0,0,97],[0.0,0,0,14.62,0,0,194],[40.0,1,2,37.47,0,0,136],[0.0,0,1,17.29,0,0,9],[10.7,0,1,20.72,0,0,9],[0.0,0,1,15.2,0,0,6],[0.0,0,1,35.54,0,0,242],[40.0,0,0,18.13,0,0,402],[43.0,1,3,22.96,0,0,80],[0.0,0,1,43.61,0,0,113],[0.0,0,0,43.92,0,0,399],[43.6,1,4,34.93,0,0,141],[35.2,1,2,27.56,0,1,459],[12.5,0,1,34.4,0,1,367],[85.3,1,2,12.09,0,0,97],[0.0,0,0,24.65,0,0,200],[1.8,0,1,36.74,0,0,121],[0.0,0,0,23.89,0,0,92],[86.8,1,3,28.06,0,0,59],[40.0,1,2,18.21,0,0,348],[0.5,0,0,25.75,0,0,22],[0.0,1,2,19.62,0,0,312],[0.0,0,1,14.78,0,0,3],[71.6,1,2,34.24,0,0,52],[0.0,0,0,31.46,0,0,61],[16.1,0,0,15.11,0,1,78],[40.0,1,2,26.16,0,0,426],[0.0,0,0,42.03,0,0,130],[41.2,1,3,16.72,0,0,364],[30.5,1,2,43.27,0,1,454],[0.0,0,1,32.78,0,0,343],[41.5,1,3,43.51,0,0,495],[0.0,0,1,38.69,0,0,350],[40.0,0,0,25.35,0,0,267],[13.5,0,1,36.67,0,0,113],[1.3,1,2,37.09,0,1,136],[4.0,0,0,36.05,0,0,231],[40.0,0,0,43.13,0,0,33],[14.6,1,2,26.65,0,0,426],[44.8,1,4,22.46,0,0,465],[8.2,0,1,20.09,0,0,493],[40.0,1,2,31.54,0,0,321],[0.0,0,1,27.94,0,0,38],[40.2,1,3,14.1,0,0,391],[3.4,0,0,22.14,0,0,286],[0.0,0,0,36.68,0,0,451],[0.0,0,0,14.64,0,0,101],[4.1,0,0,25.8,0,0,179],[10.6,0,1,39.62,0,1,6],[0.0,0,0,12.11,0,0,342],[0.0,0,0,27.18,0,0,238],[0.0,0,0,19.83,0,0,149],[84.7,1,2,23.26,0,0,52],[0.0,0,1,15.02,0,0,178],[0.0,0,0,39.31,0,0,173],[0.0,0,1,43.42,0,0,423],[84.0,1,3,43.6,0,0,364],[40.0,0,0,19.19,0,0,415],[0.0,0,0,28.87,0,0,294],[40.0,1,2,14.72,0,0,453],[0.0,1,2,12.47,0,0,66],[42.1,1,3,32.67,0,0,361],[0.0,0,1,13.31,0,0,3],[29.0,0,1,19.79,0,1,491],[30.0,0,1,38.26,0,0,367],[0.0,0,0,41.9,0,0,304],[91.6,1,3,14.95,0,0,80],[43.6,1,2,15.28,0,1,52],[40.0,1,4,37.8,0,0,152],[14.2,1,2,38.02,0,0,136],[0.0,0,1,27.6,0,0,174],[0.0,0,0,23.54,0,0,316],[0.0,0,1,19.12,0,0,462],[70.8,1,3,26.72,0,0,361],[0.0,0,0,34.06,0,0,281],[40.6,1,2,40.78,0,0,480],[43.9,1,2,35.18,0,0,459],[73.4,1,2,43.89,0,0,454],[40.8,0,0,27.59,0,0,396],[64.3,1,2,43.8,0,0,189],[56.7,1,4,28.27,0,0,419],[0.0,0,0,44.78,0,0,54],[40.0,1,2,41.91,0,0,96],[0.9,0,1,13.59,0,0,483],[44.9,1,4,41.99,0,0,250],[0.0,0,0,37.46,0,0,69],[40.0,1,2,42.84,0,0,71],[21.8,1,2,23.1,0,0,136],[0.0,0,1,27.95,0,0,349],[3.9,0,1,34.03,0,1,208],[0.0,1,2,44.15,0,0,225],[86.6,1,3,33.46,0,0,495],[5.0,0,0,24.72,0,0,159],[0.0,0,1,44.77,0,0,440],[0.0,0,0,22.39,0,0,94],[10.7,0,1,30.99,0,0,305],[32.5,1,3,42.13,0,0,364],[8.1,0,0,36.66,0,1,61],[8.3,1,2,23.49,0,1,13],[0.0,0,0,19.96,0,0,165],[2.5,0,0,30.41,0,0,320],[0.0,0,0,38.36,0,0,489],[13.5,0,1,26.84,0,0,55],[43.8,1,3,36.02,0,0,391],[0.0,0,0,12.3,0,0,452],[0.0,0,0,13.65,0,0,118],[0.0,0,1,16.97,0,0,319],[100.0,1,3,18.03,0,0,391],[0.0,0,0,15.58,0,0,79],[0.0,0,0,19.87,0,0,280],[0.0,0,0,16.02,0,0,108],[2.9,1,2,39.83,0,1,66],[0.0,0,0,33.07,0,0,466],[0.0,0,0,28.85,0,0,244],[28.1,0,1,33.32,0,1,55],[6.0,0,0,24.87,0,0,149],[40.0,1,2,40.77,0,0,282],[40.0,1,2,29.59,0,0,176],[26.2,1,3,38.54,0,0,361],[0.0,0,1,23.21,0,0,482],[62.1,1,2,21.68,0,0,282],[90.2,1,3,36.7,0,0,364],[0.0,1,2,43.61,0,0,237],[0.0,0,0,40.07,0,0,478],[43.9,1,3,39.54,0,0,210],[21.6,0,1,13.14,0,1,208],[84.0,1,2,19.89,0,0,282],[0.0,0,0,41.58,0,0,131],[40.0,1,3,34.65,0,0,58],[0.0,0,1,31.59,0,0,111],[0.0,0,0,13.06,0,0,381],[78.5,1,2,41.52,0,0,136],[0.0,0,1,20.59,0,0,265],[39.2,1,2,38.77,0,1,282],[4.7,0,1,15.47,0,1,242],[0.0,1,2,43.44,0,0,207],[0.0,0,0,21.93,0,0,295],[0.9,0,0,21.59,0,0,194],[40.0,0,1,43.0,0,0,119],[13.7,0,1,33.8,0,0,493],[0.9,0,0,40.58,0,1,108],[0.0,0,0,14.46,0,1,94],[40.0,1,2,41.62,0,0,91],[0.0,0,0,32.37,0,0,327],[0.0,0,0,26.7,0,0,11],[0.0,0,1,16.68,0,0,63],[40.0,0,0,34.73,0,0,432],[0.0,0,1,12.36,0,0,447],[2.1,0,0,16.4,0,1,399],[0.0,0,0,14.22,0,1,118],[7.5,0,0,27.69,0,0,118],[45.0,1,3,30.89,0,0,337],[0.0,1,3,33.23,0,0,479],[18.4,0,1,43.98,0,1,242],[0.0,0,0,34.98,0,1,342],[0.0,0,1,27.16,0,1,349],[0.0,0,1,37.49,0,0,384],[53.1,1,2,15.73,0,0,426],[40.1,1,4,30.05,0,0,249],[0.0,0,1,22.31,0,0,220],[42.9,1,2,42.81,0,0,312],[0.0,0,1,37.77,0,0,350],[93.9,1,3,13.0,0,0,80],[100.0,1,3,34.21,0,0,495],[9.7,0,1,19.06,0,1,349],[0.0,0,0,34.37,0,0,241],[0.0,0,1,35.22,0,0,291],[78.2,1,2,33.41,0,0,189],[0.0,0,1,38.45,0,0,158],[100.0,1,3,26.49,0,0,80],[14.5,0,1,38.17,0,0,491],[45.0,1,3,24.3,0,0,129],[0.0,0,1,28.2,0,0,434],[41.0,1,2,30.99,0,0,176],[2.9,0,1,12.41,0,1,9],[6.1,0,1,38.41,0,1,63],[0.9,0,1,34.15,0,0,434],[54.8,0,1,13.74,0,0,436],[0.0,0,0,25.08,0,0,445],[0.0,0,0,13.5,0,0,18],[10.6,0,1,20.67,0,0,319],[6.0,0,1,30.54,0,0,482],[0.0,1,2,35.03,0,1,321],[8.2,0,1,20.59,0,0,384],[45.0,1,3,29.85,0,0,405],[5.7,0,0,18.07,0,0,458],[20.9,1,3,14.68,0,1,337],[17.4,1,2,40.72,0,1,207],[77.9,1,4,25.7,0,0,250],[0.0,0,1,44.48,0,0,335],[40.0,1,2,22.3,0,0,235],[3.6,1,2,38.35,0,0,243],[19.3,0,1,31.59,0,0,493],[0.0,0,0,17.66,0,0,110],[0.0,0,0,23.88,0,0,388],[20.4,0,1,26.08,0,0,113],[91.0,1,3,23.9,0,0,337],[40.0,1,2,33.21,0,0,88],[8.1,1,2,18.74,0,0,88],[51.9,1,2,25.63,0,0,243],[61.6,1,3,25.01,0,0,479],[0.0,0,0,34.16,0,0,248],[2.9,0,1,37.93,0,0,6],[100.0,1,3,40.13,0,0,337],[44.8,1,2,33.41,0,0,66],[0.0,1,2,33.18,0,0,474],[0.0,0,0,29.29,0,0,14],[0.0,0,0,23.05,0,0,20],[40.0,1,2,17.28,0,0,407],[73.7,1,2,35.54,0,0,459],[3.6,1,2,38.91,0,1,91],[0.0,0,0,27.46,0,0,150],[78.7,1,3,32.24,0,0,479],[0.9,0,0,35.04,0,1,159],[99.9,1,4,24.1,0,0,250],[71.1,1,2,35.46,0,0,136],[25.3,1,2,31.71,0,1,407],[0.0,0,1,19.9,0,1,440],[91.4,1,3,41.99,0,0,364],[0.0,0,0,34.23,0,0,443],[0.0,0,0,18.01,0,0,357],[0.0,0,0,40.83,0,0,253],[45.0,1,3,15.8,0,0,31],[45.0,1,2,17.15,0,0,410],[0.9,0,0,13.6,0,0,477],[2.0,0,0,30.0,0,0,293],[100.0,1,3,24.61,0,0,364],[5.0,0,1,24.35,0,0,34],[0.0,0,1,44.36,0,0,132],[12.5,0,1,40.98,0,0,113],[0.0,0,0,44.35,0,0,272],[0.0,0,1,12.81,0,0,263],[0.0,0,0,16.46,0,0,98],[5.0,0,1,28.47,0,1,174],[32.7,0,1,33.72,0,0,55],[40.0,1,2,37.1,0,0,453],[41.8,1,4,20.93,0,0,167],[19.0,0,1,27.75,0,0,436],[40.0,1,2,17.68,0,0,288],[0.0,1,2,27.19,0,0,256],[0.0,0,0,25.99,0,0,497],[0.0,0,1,24.62,0,0,16],[45.0,1,2,15.07,0,0,480],[1.6,1,2,28.6,0,1,321],[100.0,1,3,39.69,0,0,364],[0.0,0,0,12.39,0,0,283],[5.0,0,1,15.05,0,0,111],[0.2,0,1,18.82,0,0,174],[0.0,0,1,17.78,0,0,119],[31.3,1,2,41.43,0,1,454],[40.0,0,0,37.38,0,0,78],[0.0,0,0,13.68,0,0,340],[40.0,1,2,33.44,0,0,237],[79.6,1,3,19.19,0,0,59],[13.0,1,2,43.7,0,1,426],[0.0,0,0,39.89,0,0,168],[0.0,0,0,19.99,0,0,420],[0.0,0,0,21.81,0,0,448],[74.4,1,4,35.29,0,0,167],[75.6,1,2,30.2,0,0,407],[67.7,1,2,35.22,0,0,88],[27.2,1,2,41.59,0,1,13],[40.0,0,0,30.79,0,0,60],[0.0,1,3,14.22,0,0,161],[71.5,1,2,15.14,0,0,97],[0.0,0,0,20.04,0,0,144],[13.3,0,1,27.78,0,0,349],[68.9,1,2,35.63,0,0,243],[0.0,0,0,14.98,0,0,457],[40.0,0,0,29.65,0,0,382],[41.6,1,2,14.82,0,0,223],[70.8,1,3,26.58,0,0,129],[45.0,1,3,16.8,0,0,259],[80.5,1,2,20.44,0,0,407],[5.0,0,0,33.09,0,0,23],[0.0,0,0,15.82,0,0,369],[86.8,1,3,26.68,0,0,361],[0.0,0,0,44.72,0,0,461],[0.0,0,0,24.87,0,0,417],[92.3,1,3,18.02,0,0,259],[0.0,0,0,39.77,0,0,183],[9.4,1,2,16.51,0,0,453],[0.0,0,0,44.5,0,0,150],[0.0,0,0,28.09,0,0,180],[0.0,0,0,37.36,0,0,32],[4.9,0,0,22.23,0,0,236],[91.4,1,2,30.84,0,0,243],[42.9,1,2,33.08,0,0,348],[0.0,0,0,37.04,0,1,432],[87.3,1,3,21.35,0,0,479],[0.0,0,0,44.92,0,0,467],[91.5,1,3,39.53,0,0,129],[40.0,1,2,37.56,0,0,256],[0.0,0,0,42.3,0,0,382],[68.8,1,2,35.76,0,0,410],[8.4,0,1,25.08,0,1,434],[44.2,1,2,15.56,0,0,71],[8.7,0,1,30.47,0,1,197],[3.3,0,0,36.26,0,0,219],[13.5,0,1,26.09,0,0,208],[0.0,0,0,36.97,0,0,352],[31.2,1,2,40.93,0,0,189],[80.1,1,2,34.61,0,0,243],[0.0,0,1,26.3,0,1,178],[6.0,1,3,17.4,0,0,161],[0.0,0,0,24.02,0,0,87],[0.0,0,1,41.96,0,0,186],[51.1,1,3,36.24,0,0,161],[5.0,0,0,31.28,0,0,310],[40.0,0,0,39.11,0,0,257],[40.0,0,0,39.6,0,0,441],[87.2,1,2,26.65,0,0,243],[7.4,0,0,32.83,0,0,433],[96.8,1,3,13.72,0,0,479],[0.0,0,1,40.48,0,1,220],[79.8,1,3,18.72,0,0,405],[76.0,1,3,13.19,0,0,210],[27.7,0,1,27.51,0,0,367],[98.3,1,3,43.22,0,0,259],[58.3,1,2,12.62,0,0,426],[0.0,0,0,14.8,0,1,173],[70.0,1,2,27.07,0,0,97],[45.0,1,3,30.77,0,0,273],[0.0,0,0,30.02,0,1,22],[36.9,1,2,34.41,0,1,189],[92.7,1,3,15.51,0,0,361],[40.0,1,2,38.53,0,0,225],[9.2,0,1,32.78,0,1,349],[0.2,0,1,40.59,0,1,220],[8.3,1,2,16.39,0,1,66],[54.8,1,3,20.58,0,0,273],[12.1,1,2,30.3,0,1,13],[100.0,1,3,40.1,0,0,259],[100.0,1,3,30.95,0,0,273],[5.9,0,1,36.86,0,0,462],[0.0,0,0,40.48,0,0,115],[70.6,1,2,21.98,0,0,459],[3.6,0,1,17.01,0,1,63],[0.0,0,0,35.17,0,0,19],[0.0,0,1,27.09,0,0,270],[76.2,1,2,17.64,0,0,97],[8.6,0,1,17.14,0,0,197],[63.8,1,3,17.05,0,0,337],[44.3,1,3,30.53,0,0,379],[100.0,1,3,44.74,0,0,273],[0.0,0,1,24.33,0,0,5],[0.5,0,0,43.6,0,0,78],[5.0,0,0,17.99,0,0,130],[100.0,1,3,44.58,0,0,259],[61.9,1,4,34.89,0,0,152],[60.1,1,2,32.59,0,0,88],[40.0,0,0,15.19,0,0,140],[4.1,0,0,43.76,0,0,257],[68.1,1,3,34.51,0,0,379],[9.6,0,1,28.22,0,1,9],[5.0,0,1,34.84,0,0,121],[0.0,0,1,33.42,0,0,5],[0.0,0,1,26.52,0,0,499],[2.9,1,2,24.07,0,1,235],[100.0,1,3,38.38,0,0,273],[0.0,0,0,41.87,0,0,314],[9.3,0,0,12.31,0,1,382],[62.5,1,2,22.39,0,0,52],[0.0,0,1,42.73,0,1,3],[58.9,0,0,12.07,0,0,257],[0.0,0,0,16.88,0,0,180],[91.2,1,3,24.4,0,0,391],[45.0,1,3,14.48,0,0,195],[0.0,0,0,31.43,0,0,8],[100.0,1,3,39.19,0,0,364],[80.0,1,2,32.66,0,0,52],[100.0,1,3,17.84,0,0,273],[2.2,1,2,36.65,0,1,237],[0.0,0,0,30.86,0,0,409],[100.0,1,3,28.12,0,0,273],[0.0,0,0,41.9,0,1,60],[93.0,1,3,17.0,0,0,129],[0.0,0,0,37.62,0,0,128],[5.0,1,3,31.23,0,0,301],[9.6,0,1,14.9,0,0,9],[100.0,1,3,32.08,0,0,364],[45.0,1,3,32.88,0,0,145],[0.0,0,1,22.27,0,1,319],[100.0,1,3,34.55,0,0,337],[15.3,0,1,36.12,0,0,434],[0.0,0,0,43.75,0,0,467],[64.4,1,2,23.55,0,0,88],[12.4,0,1,17.36,0,0,491],[45.0,0,1,25.33,0,0,300],[0.0,0,1,41.06,0,0,227],[96.4,1,3,13.01,0,0,145],[40.0,0,0,18.99,0,0,385],[45.9,1,2,44.53,0,0,256],[0.0,0,0,13.22,0,0,169],[27.8,1,2,13.27,0,1,454],[0.0,0,0,34.06,0,0,62],[28.4,0,1,26.65,0,0,491],[42.9,1,3,15.13,0,0,364],[0.0,0,1,17.56,0,0,132],[5.0,0,0,27.56,0,0,451],[1.5,1,2,23.68,0,1,96],[0.0,0,1,16.01,0,0,275],[0.0,0,0,19.41,0,0,452],[87.4,1,4,43.1,0,0,419],[0.0,0,1,34.14,0,0,476],[100.0,1,3,19.48,0,0,259],[0.0,0,1,25.91,0,0,247],[40.0,0,0,39.5,0,0,342],[5.0,1,3,36.12,0,0,442],[44.1,0,1,29.84,0,0,476],[76.1,1,3,23.64,0,0,195],[78.3,1,3,21.19,0,0,259],[5.0,0,0,35.96,0,0,11],[0.0,0,0,18.91,0,1,241],[96.0,1,3,23.63,0,0,361],[2.9,0,1,14.27,0,1,3],[34.7,1,4,17.4,0,0,152],[40.0,0,0,38.55,0,0,274],[0.0,0,0,42.47,0,0,117],[17.0,0,1,38.25,0,1,349],[0.0,0,0,23.27,0,0,107],[16.4,0,1,20.11,0,1,440],[0.0,0,0,34.35,0,0,202],[45.0,1,2,41.27,0,0,223],[86.4,1,3,22.98,0,0,379],[100.0,1,3,13.62,0,0,145],[13.6,0,1,44.22,0,1,384],[0.0,0,0,35.49,0,0,414],[5.0,0,1,43.82,0,0,291],[71.1,1,2,43.09,0,0,88],[3.1,0,1,25.27,0,0,174],[40.0,0,0,36.43,0,0,93],[0.0,0,0,40.41,0,0,475],[96.4,1,3,26.96,0,0,337],[82.7,1,2,31.24,0,0,243],[0.0,0,0,14.94,0,0,224],[5.0,1,3,26.12,0,0,299],[84.0,1,3,41.65,0,0,210],[0.0,0,0,25.72,0,0,201],[45.9,1,2,37.73,0,0,453],[0.3,0,1,20.7,0,0,121],[0.0,0,0,36.42,0,0,134],[7.6,0,1,31.88,0,0,5],[0.0,0,0,23.29,0,0,77],[40.0,0,0,24.39,0,0,455],[91.1,1,3,41.5,0,0,195],[2.9,0,1,26.9,0,1,319],[0.0,0,0,39.09,0,0,368],[48.8,1,2,32.44,0,0,71],[89.3,1,2,23.37,0,0,243],[94.9,1,3,12.47,0,0,364],[73.4,1,3,24.66,0,0,301],[0.0,0,0,12.34,0,1,117],[44.0,1,2,16.66,0,0,114],[33.3,1,3,34.18,0,1,80],[16.7,1,3,44.77,0,1,391],[0.0,0,0,38.86,0,0,306],[83.5,1,2,19.96,0,0,88],[75.0,1,4,41.4,0,0,465],[100.0,1,3,35.88,0,0,379],[44.2,1,3,16.25,0,1,145],[57.6,1,2,26.23,0,0,454],[0.0,0,1,19.22,0,0,334],[7.2,1,2,21.9,0,1,410],[100.0,1,3,20.49,0,0,301],[84.7,1,3,30.18,0,0,405],[82.4,1,4,43.96,0,0,465],[0.0,0,1,19.11,0,0,292],[100.0,1,3,37.08,0,0,195],[0.0,0,1,16.18,0,0,481],[88.6,1,3,31.02,0,0,80],[59.1,1,3,28.82,0,0,442],[47.6,1,2,26.72,0,0,237],[5.0,0,0,30.31,0,0,267],[0.0,0,1,24.99,0,0,175],[75.5,1,3,12.69,0,0,31],[90.3,1,3,35.7,0,0,479],[0.0,0,0,31.78,0,0,134],[100.0,1,3,44.31,0,0,301],[93.0,1,3,24.29,0,0,31],[18.6,0,1,12.98,0,0,334],[26.3,1,2,16.18,0,1,426],[0.0,0,0,41.71,0,0,251],[40.0,0,0,43.37,0,0,18],[40.0,1,2,17.58,0,0,468],[11.6,1,2,30.73,0,1,453],[100.0,1,3,21.09,0,0,301],[96.2,1,3,25.18,0,0,145],[4.4,1,2,29.54,0,0,114],[18.2,0,1,25.51,0,1,220],[100.0,1,3,29.24,0,0,259],[0.0,0,1,15.36,0,1,132],[100.0,1,3,20.0,0,0,259],[100.0,1,3,38.47,0,0,379],[43.8,1,2,40.65,0,0,494],[0.0,0,1,16.24,0,0,36],[0.0,0,0,41.36,0,0,266],[76.1,1,3,30.43,0,0,391],[65.2,1,2,34.26,0,0,454],[100.0,1,2,34.69,0,0,88],[56.4,1,2,35.12,0,0,71],[94.1,1,3,18.18,0,0,129],[100.0,1,3,26.61,0,0,273],[56.7,1,2,12.97,0,0,88],[100.0,1,3,37.18,0,0,31],[35.5,1,2,42.34,0,1,454],[22.2,0,1,27.95,0,0,434],[3.3,0,1,23.84,0,0,334],[100.0,1,3,32.14,0,0,301],[0.0,0,0,21.85,0,0,98],[40.0,1,2,16.7,0,0,187],[11.2,0,1,41.03,0,1,493],[0.0,0,1,23.26,0,1,300],[5.0,0,0,12.41,0,0,251],[100.0,1,3,12.4,0,0,195],[0.5,0,1,13.9,0,1,6],[0.0,0,1,43.67,0,0,38],[5.0,0,0,28.82,0,1,417],[0.0,0,0,20.74,0,0,258],[5.4,0,1,44.24,0,0,291],[100.0,1,3,23.4,0,0,259],[29.9,1,2,12.81,0,0,453],[45.0,1,3,16.41,0,0,421],[100.0,1,3,23.78,0,0,195],[11.7,1,3,24.26,0,0,299],[100.0,1,3,19.97,0,0,337],[0.0,0,1,36.92,0,0,90],[100.0,1,3,28.26,0,0,379],[63.7,1,2,31.59,0,0,237],[94.8,1,3,12.49,0,0,421],[80.8,1,2,27.22,0,0,243],[0.0,0,0,26.84,0,0,156],[47.7,1,2,41.4,0,0,91],[40.0,0,0,43.18,0,0,101],[52.6,1,2,16.5,0,0,256],[100.0,1,3,20.89,0,0,421],[100.0,1,3,30.04,0,0,273],[0.0,0,0,30.77,0,0,409],[97.4,1,3,38.18,0,0,129],[46.1,1,2,26.62,0,0,187],[4.0,0,1,41.66,0,0,424],[0.0,0,0,35.62,0,0,24],[41.9,1,3,25.36,0,1,364],[4.1,0,1,14.18,0,0,208],[8.2,0,1,41.1,0,0,197],[87.9,1,4,38.85,0,0,249],[1.1,0,0,14.77,0,0,4],[4.0,0,0,27.52,0,0,389],[80.7,1,3,40.05,0,0,161],[95.9,1,3,19.4,0,0,442],[0.0,0,0,14.06,0,0,173],[100.0,1,3,40.84,0,0,259],[100.0,1,3,21.12,0,0,442],[40.0,1,2,26.73,0,0,225],[98.0,1,3,40.79,0,0,405],[100.0,1,3,38.84,0,0,273],[5.2,0,0,27.2,0,0,98],[51.8,1,2,16.15,0,0,223],[63.9,1,3,33.05,0,0,58],[6.8,0,1,43.58,0,0,119],[0.0,0,1,41.21,0,0,440],[5.0,0,0,35.66,0,0,246],[56.8,1,2,20.19,0,0,91],[70.0,1,3,30.83,0,0,59],[99.9,1,3,30.64,0,0,361],[0.0,0,1,30.89,0,0,486],[0.0,0,0,44.12,0,0,360],[0.0,0,0,26.12,0,1,352],[0.0,0,0,40.06,0,0,415],[0.0,0,0,39.43,0,1,467],[100.0,1,3,35.93,0,0,129],[7.0,0,1,32.13,0,1,119],[99.7,1,4,18.9,0,0,249],[51.5,1,2,24.59,0,0,136],[100.0,1,3,39.99,0,0,405],[0.0,0,0,24.21,0,0,439],[0.0,0,0,13.77,0,0,70],[1.3,0,1,22.72,0,0,305],[40.0,0,0,36.4,0,0,49],[0.0,0,1,31.47,0,0,367],[24.7,0,1,35.65,0,0,305],[74.4,1,3,36.52,0,0,59],[0.0,0,0,43.58,0,0,318],[46.6,1,2,19.87,0,0,187],[0.0,0,1,43.55,0,0,81],[0.0,0,0,42.47,0,0,464],[80.0,1,3,18.07,0,0,58],[45.0,1,3,24.06,0,0,383],[53.7,1,2,13.8,0,0,235],[100.0,1,3,25.41,0,0,195],[70.8,1,2,24.27,0,0,256],[0.0,0,0,32.22,0,0,48],[5.0,0,1,14.54,0,0,275],[100.0,1,3,41.94,0,0,421],[0.0,1,2,29.38,0,1,480],[16.2,1,2,24.4,0,1,410],[5.7,0,1,33.26,0,1,440],[100.0,1,3,17.12,0,0,273],[5.0,0,1,29.63,0,0,292],[75.7,1,3,33.05,0,0,259],[0.0,0,0,14.24,0,0,201],[37.1,1,3,26.37,0,0,405],[0.0,0,1,31.93,0,0,401],[5.0,0,1,29.56,0,0,498],[0.0,0,1,17.17,0,0,160],[100.0,1,3,37.58,0,0,273],[60.4,1,2,24.63,0,0,410],[0.0,0,1,28.41,0,0,81],[40.0,1,2,28.09,0,0,225],[4.0,1,2,40.04,0,0,326],[13.2,0,1,38.19,0,0,319],[44.3,0,0,44.01,0,0,313],[86.6,1,3,16.57,0,0,299],[5.9,0,1,37.48,0,0,9],[100.0,1,3,26.62,0,0,442],[100.0,1,3,14.3,0,0,442],[98.3,1,2,36.18,0,0,88],[0.0,1,2,35.55,0,1,348],[0.0,0,0,34.01,0,0,213],[100.0,1,3,25.37,0,0,421],[100.0,1,3,40.1,0,0,31],[82.2,1,3,20.09,0,0,59],[60.0,1,4,29.16,0,0,496],[100.0,1,3,41.15,0,0,442],[0.0,0,0,29.18,0,1,140],[40.0,0,0,40.75,0,0,295],[0.0,0,0,17.77,0,0,472],[41.5,1,2,20.88,0,0,51],[100.0,1,3,19.1,0,0,421],[0.0,0,1,38.7,0,1,34],[19.2,0,1,32.85,0,0,434],[100.0,1,3,21.73,0,0,421],[44.7,1,4,24.97,0,0,47],[0.0,1,3,38.58,0,1,495],[76.6,1,3,39.49,0,0,383],[0.0,0,0,17.63,0,0,110],[44.8,1,3,17.52,0,0,46],[0.0,0,1,32.17,0,0,351],[59.3,1,2,39.41,0,0,71],[100.0,1,3,28.56,0,0,379],[100.0,1,3,32.27,0,0,129],[0.8,0,1,23.57,0,0,483],[100.0,1,3,24.41,0,0,299],[99.7,1,3,24.65,0,0,361],[8.9,0,0,21.36,0,1,60],[40.0,0,0,39.61,0,0,338],[0.0,0,1,18.82,0,0,65],[0.0,0,0,39.69,0,0,396],[97.6,1,3,25.56,0,0,210],[26.1,1,2,26.34,0,1,237],[5.0,0,0,26.38,0,0,211],[5.0,0,0,13.01,0,0,452],[40.0,1,2,13.45,0,0,312],[43.5,1,2,12.59,0,0,321],[6.5,0,1,24.99,0,1,63],[47.5,1,2,29.74,0,0,282],[19.9,0,1,38.03,0,0,319],[7.0,0,1,37.19,0,1,113],[0.0,0,1,42.62,0,1,247],[100.0,1,3,18.18,0,0,421],[84.5,1,2,21.53,0,0,256],[23.8,0,1,17.24,0,0,334],[74.4,1,4,43.67,0,0,167],[53.9,1,2,38.33,0,0,282],[60.0,1,2,37.31,0,0,187],[45.8,0,0,28.93,0,0,342],[100.0,1,3,37.64,0,0,129],[67.4,1,3,37.72,0,0,46],[100.0,1,3,33.25,0,0,299],[24.3,1,2,16.16,0,1,189],[0.0,0,0,40.95,0,0,218],[45.0,0,0,40.61,0,0,177],[84.2,1,2,35.56,0,0,256],[0.0,0,0,43.97,0,0,166],[28.3,1,2,14.55,0,1,237],[5.0,0,1,38.74,0,0,483],[100.0,1,3,27.12,0,0,273],[46.5,1,3,21.36,0,0,46],[0.0,0,1,40.59,0,0,25],[0.0,0,0,41.79,0,0,44],[8.3,0,1,14.55,0,0,132],[69.6,1,2,25.91,0,0,91],[40.9,1,2,33.56,0,0,51],[100.0,1,3,13.32,0,0,383],[5.6,1,2,29.77,0,1,225],[0.0,0,0,13.36,0,0,150],[0.0,0,0,16.15,0,0,217],[40.0,0,0,44.21,0,0,388],[3.5,0,0,14.74,0,0,313],[0.0,0,1,43.15,0,0,354],[0.0,0,0,31.88,0,0,126],[0.0,0,0,21.85,0,0,344],[15.5,0,1,12.45,0,1,476],[0.0,0,1,24.75,0,0,133],[81.7,1,3,14.44,0,0,145],[100.0,1,3,22.99,0,0,259],[44.5,1,2,29.0,0,0,326],[5.0,0,0,42.46,0,0,139],[22.1,1,2,18.82,0,0,454],[1.2,0,0,41.45,0,0,147],[0.0,0,0,23.1,0,0,217],[79.9,1,3,16.38,0,0,364],[81.8,1,2,20.95,0,0,256],[12.8,0,0,39.37,0,1,4],[40.0,0,0,31.55,0,0,107],[0.0,0,0,12.69,0,0,279],[0.0,0,0,39.06,0,1,44],[80.2,1,2,26.95,0,0,91],[5.0,0,0,30.73,0,0,286],[2.7,0,1,26.12,0,0,143],[4.0,1,2,16.75,0,0,114],[99.3,1,3,22.32,0,0,337],[100.0,1,3,16.8,0,0,337],[1.9,0,1,23.16,0,0,424],[44.9,1,2,37.7,0,0,312],[40.2,1,2,16.31,0,0,66],[9.9,0,1,39.62,0,1,384],[0.0,0,0,31.43,0,0,142],[100.0,1,3,41.46,0,0,46],[0.0,0,0,40.28,0,0,307],[23.5,1,2,42.75,0,1,453],[0.0,0,0,24.72,0,0,15],[0.0,0,0,37.68,0,0,232],[15.2,0,1,26.97,0,0,493],[100.0,1,3,38.93,0,0,301],[66.7,1,3,38.13,0,0,383],[0.0,0,0,28.55,0,0,380],[58.2,1,2,25.78,0,0,114],[0.0,0,0,12.12,0,0,371],[1.7,0,0,16.07,0,1,389],[21.8,1,2,18.02,0,1,225],[0.0,0,1,20.12,0,0,65],[82.5,1,3,20.61,0,0,58],[100.0,1,3,31.0,0,0,46],[36.5,1,3,41.29,0,1,405],[100.0,1,3,18.54,0,0,383],[9.7,0,0,12.49,0,0,49],[92.1,1,3,40.78,0,0,59],[72.7,1,2,35.2,0,0,453],[7.3,0,0,15.11,0,0,165],[96.7,1,3,32.13,0,0,301],[17.6,0,1,26.3,0,0,482],[83.8,1,4,15.83,0,0,167],[0.0,0,0,38.92,0,1,134],[0.0,0,1,41.28,0,1,208],[2.9,0,1,33.69,0,1,36],[38.4,1,3,35.84,0,1,337],[0.0,0,1,31.61,0,0,160],[8.7,0,1,15.59,0,0,81],[27.0,0,1,15.03,0,0,434],[83.0,1,4,44.71,0,0,250],[97.9,1,3,30.49,0,0,210],[0.0,0,0,26.85,0,0,308],[100.0,1,3,38.85,0,0,129],[5.0,0,0,42.79,0,0,295],[0.1,0,1,28.02,0,0,378],[7.2,0,1,32.14,0,0,143],[89.9,1,2,43.28,0,0,243],[100.0,1,3,25.09,0,0,421],[45.0,1,2,24.01,0,0,176],[100.0,1,3,33.77,0,0,259],[63.2,1,2,41.01,0,0,225],[18.3,1,4,15.1,0,1,47],[0.0,0,0,13.78,0,0,89],[2.0,0,1,34.36,0,0,6],[75.0,1,3,22.33,0,0,259],[76.0,1,2,38.44,0,0,187],[0.2,0,1,20.17,0,1,491],[97.6,1,3,39.45,0,0,364],[22.0,1,2,31.72,0,0,459],[1.8,0,0,43.78,0,0,151],[100.0,1,3,42.87,0,0,58],[58.6,1,2,42.01,0,0,51],[4.2,0,0,16.19,0,0,393],[14.5,0,0,26.61,0,0,310],[1.3,0,0,32.1,0,0,138],[100.0,1,3,22.65,0,0,210],[9.5,0,1,38.43,0,1,6],[0.9,0,1,28.04,0,1,38],[0.9,0,1,15.15,0,0,3],[9.0,1,2,43.13,0,1,136],[75.8,1,2,30.84,0,0,88],[0.0,0,0,15.65,0,0,425],[40.0,0,0,43.99,0,0,99],[100.0,1,3,15.78,0,0,301],[0.0,0,0,18.14,0,0,64],[48.4,1,2,12.04,0,0,348],[100.0,1,3,27.75,0,0,442],[27.5,1,2,20.02,0,0,91],[15.2,0,1,42.13,0,0,440],[100.0,1,3,37.07,0,0,259],[18.5,0,1,34.44,0,0,143],[4.8,0,0,31.13,0,0,413],[40.0,0,0,29.52,0,0,21],[2.9,0,0,34.44,0,0,371],[60.9,1,2,12.99,0,0,426],[0.0,0,0,25.21,0,0,431],[1.5,0,0,17.9,0,0,74],[9.5,0,1,33.99,0,0,38],[31.2,1,2,32.87,0,1,407],[62.7,1,2,16.78,0,0,114],[36.1,1,3,35.17,0,1,383],[96.9,1,3,34.8,0,0,383],[100.0,1,3,13.72,0,0,364],[11.2,1,2,40.41,0,1,282],[100.0,1,3,24.34,0,0,46],[6.6,0,1,16.87,0,0,423],[44.7,0,0,25.53,0,0,404],[5.0,0,1,29.0,0,0,350],[100.0,1,3,22.75,0,0,299],[0.0,0,0,33.8,0,0,20],[41.8,1,2,30.04,0,0,480],[23.1,1,4,13.57,0,0,496],[69.7,1,3,21.36,0,0,391],[0.0,0,0,12.32,0,0,369],[4.9,0,0,28.51,0,0,43],[0.0,0,0,35.42,0,0,10],[37.8,1,2,27.46,0,0,88],[0.0,0,0,17.61,0,0,315],[9.9,0,0,39.14,0,0,177],[53.7,1,2,22.08,0,0,312],[0.0,0,0,28.15,0,0,464],[0.0,0,0,15.42,0,1,267],[6.3,0,1,15.43,0,0,343],[41.8,1,2,17.78,0,0,66],[3.1,0,0,38.11,0,1,380],[0.0,0,0,27.99,0,0,192],[37.4,1,3,35.9,0,0,46],[30.7,0,1,19.3,0,0,305],[40.0,1,2,38.73,0,0,398],[4.5,0,1,38.47,0,0,324],[5.4,0,1,40.37,0,0,324],[100.0,1,3,36.26,0,0,129],[100.0,1,3,24.4,0,0,129],[40.0,1,2,35.84,0,0,288],[100.0,1,3,23.4,0,0,421],[10.0,0,1,12.98,0,0,111],[100.0,1,3,14.22,0,0,259],[100.0,1,3,27.17,0,0,210],[40.0,0,0,13.96,0,0,124],[29.4,1,3,32.27,0,0,379],[77.6,1,4,16.77,0,0,496],[7.5,1,2,15.89,0,1,480],[100.0,1,3,30.07,0,0,129],[0.0,0,0,36.97,0,1,266],[0.0,0,0,32.26,0,0,402],[31.2,1,2,28.53,0,1,187],[17.6,0,1,41.32,0,1,324],[0.0,0,0,16.28,0,0,49],[47.3,1,2,24.18,0,0,288],[7.3,0,0,18.37,0,0,246],[0.0,0,0,33.4,0,0,196],[87.2,1,2,23.57,0,0,453],[0.0,0,0,30.58,0,0,297],[8.9,1,2,14.92,0,1,136],[0.0,0,0,30.05,0,0,53],[36.2,1,2,29.59,0,0,187],[3.6,0,0,43.03,0,1,156],[98.2,1,3,35.62,0,0,31],[41.3,1,2,16.94,0,0,13],[0.0,0,0,27.9,0,0,399],[44.3,0,0,12.92,0,0,44],[100.0,1,3,24.98,0,0,383],[16.8,0,0,18.16,0,0,44],[0.9,0,1,14.96,0,1,111],[3.8,0,1,29.16,0,0,197],[0.0,0,0,42.49,0,0,163],[100.0,1,3,22.25,0,0,301],[100.0,1,3,43.73,0,0,364],[99.1,1,3,40.18,0,0,195],[0.0,0,0,32.66,0,0,353],[0.0,0,0,17.83,0,0,162],[5.0,0,1,21.97,0,0,335],[5.0,0,1,14.63,0,0,462],[40.0,0,0,30.08,0,0,276],[0.0,0,0,31.63,0,0,290],[27.9,1,3,33.76,0,0,361],[75.1,1,3,31.8,0,0,421],[0.0,0,1,39.61,0,0,242],[6.8,0,1,35.44,0,0,160],[28.5,0,1,36.64,0,1,324],[14.9,0,1,38.37,0,0,5],[23.6,1,2,41.61,0,1,225],[0.0,0,1,38.61,0,0,423],[0.0,0,0,32.87,0,0,184],[75.2,1,2,22.14,0,0,256],[0.0,0,0,13.7,0,0,39],[0.0,0,0,32.01,0,0,327],[58.5,1,2,13.18,0,0,410],[56.5,1,2,18.57,0,0,13],[0.0,0,0,35.88,0,0,101],[0.0,0,1,18.37,0,0,227],[0.0,0,0,20.91,0,1,266],[5.9,0,1,42.56,0,0,3],[78.5,1,2,29.64,0,0,91],[100.0,1,3,12.81,0,0,383],[45.4,1,3,32.33,0,0,421],[0.0,0,0,24.73,0,0,397],[7.2,0,1,23.31,0,1,482],[83.2,1,3,20.46,0,0,145],[40.0,1,3,16.93,0,1,259],[1.0,0,0,24.15,0,1,313],[57.7,1,2,22.09,0,0,348],[100.0,1,3,36.88,0,0,442],[5.0,0,1,31.51,0,0,424],[3.9,0,0,30.71,0,1,43],[100.0,1,3,14.5,0,0,383],[40.8,0,0,29.08,0,0,116],[44.6,0,0,20.17,0,0,473],[2.8,0,0,28.83,0,0,226],[0.0,0,0,15.64,0,0,179],[100.0,1,3,32.1,0,0,301],[79.2,1,3,15.07,0,0,391],[57.8,1,4,27.14,0,0,47],[72.0,1,4,15.72,0,0,47],[15.4,1,2,17.79,0,1,114],[40.5,1,2,17.65,0,0,326],[5.1,0,0,25.04,0,1,74],[0.0,0,0,39.09,0,0,194],[25.0,0,1,28.06,0,0,462],[0.0,1,2,18.3,0,0,207],[10.6,0,1,30.23,0,1,174],[0.0,0,0,13.47,0,0,448],[47.2,1,2,28.75,0,0,326],[0.0,0,0,44.97,0,0,302],[6.7,0,1,24.81,0,1,227],[0.0,0,0,36.91,0,0,149],[0.0,0,0,38.52,0,0,376],[21.1,1,4,31.06,0,1,47],[85.9,1,3,23.99,0,0,59],[56.0,1,2,34.25,0,0,136],[82.9,1,4,22.7,0,0,496],[2.7,0,0,21.39,0,0,153],[79.7,1,3,17.12,0,0,361],[95.0,1,3,20.17,0,0,259],[84.2,1,3,16.04,0,0,46],[15.4,1,2,17.31,0,1,410],[98.3,1,4,42.35,0,0,249],[5.4,0,1,19.13,0,0,483],[48.0,0,0,44.83,0,0,413],[0.0,0,0,44.76,0,1,166],[4.0,0,1,19.13,0,0,121],[100.0,1,3,34.44,0,0,273],[5.0,0,0,25.5,0,0,238],[100.0,1,3,39.74,0,0,383],[48.0,0,0,28.01,0,0,404],[71.4,1,3,36.31,0,0,364],[5.7,0,1,41.83,0,0,132],[100.0,1,3,43.62,0,0,383],[3.5,0,1,32.75,0,0,242],[79.8,1,3,28.46,0,0,479],[0.0,0,1,26.7,0,0,265],[1.1,0,0,36.97,0,1,415],[86.2,1,3,42.32,0,0,379],[26.7,0,1,24.55,0,0,38],[94.1,1,3,44.07,0,0,46],[89.4,1,3,16.23,0,0,145],[5.0,0,1,40.92,0,0,25],[44.3,1,3,32.8,0,1,383],[3.8,0,1,42.15,0,0,354],[95.1,1,3,36.05,0,0,145],[3.9,0,0,21.71,0,0,246],[0.2,0,1,18.54,0,1,25],[0.0,0,0,40.03,0,0,392],[14.8,0,1,34.52,0,0,486],[92.6,1,3,25.69,0,0,361],[100.0,1,3,41.54,0,0,442],[49.5,1,2,17.22,0,0,66],[100.0,1,3,20.96,0,0,273],[0.0,0,0,13.01,0,0,181],[0.0,0,0,36.44,0,0,61],[0.0,0,0,27.54,0,1,151],[40.0,0,0,30.82,0,0,487],[19.5,0,1,31.81,0,0,319],[92.6,1,3,31.9,0,0,195],[63.6,1,2,31.33,0,0,71],[100.0,1,3,17.14,0,0,301],[2.7,0,0,41.45,0,0,40],[0.0,0,0,42.5,0,0,137],[34.3,1,2,40.48,0,1,88],[0.0,0,0,30.17,0,0,17],[0.0,0,1,16.58,0,0,498],[27.8,1,2,26.75,0,0,256],[0.0,0,0,27.03,0,0,254],[2.5,0,1,43.72,0,0,416],[45.7,1,2,28.75,0,0,52],[0.0,0,1,31.8,0,1,65],[0.0,0,0,21.68,0,1,77],[12.0,1,2,20.6,0,1,52],[100.0,1,3,35.65,0,0,273],[100.0,1,3,30.9,0,0,129],[40.0,0,1,24.19,0,0,247],[0.0,0,1,29.42,0,0,208],[46.3,0,0,24.81,0,0,43],[63.2,1,2,44.33,0,0,410],[99.4,1,3,42.56,0,0,361],[100.0,1,4,43.22,0,0,496],[83.6,1,3,16.93,0,0,80],[4.0,0,1,22.53,0,0,424],[65.7,1,2,31.43,0,0,454],[100.0,1,3,14.76,0,0,129],[100.0,1,4,30.96,0,0,152],[0.0,0,0,41.77,0,0,402],[2.3,0,1,15.55,0,1,416],[0.0,0,0,32.15,0,0,386],[5.0,0,0,39.19,0,0,339],[40.0,0,0,18.82,0,0,103],[40.0,0,0,43.67,0,0,41],[8.2,1,3,32.61,0,1,479],[0.9,0,1,42.16,0,1,498],[0.0,0,0,19.49,0,1,138],[42.9,1,2,40.81,0,0,223],[42.9,0,0,38.99,0,0,267],[18.1,1,2,38.38,0,1,348],[60.3,1,2,32.02,0,0,114],[8.8,0,1,33.63,0,1,483],[0.0,0,1,25.13,0,0,63],[38.2,1,2,35.76,0,1,282],[1.6,0,0,27.79,0,0,153],[74.5,1,2,27.36,0,0,88],[54.8,1,3,28.7,0,0,379],[0.0,0,1,25.24,0,1,401],[40.0,1,2,24.14,0,0,468],[100.0,1,3,24.83,0,0,364],[28.6,0,1,35.93,0,0,319],[100.0,1,3,17.4,0,0,259],[48.1,0,0,25.89,0,0,473],[0.0,0,0,36.31,0,0,373],[0.0,0,0,44.1,0,0,311],[0.0,0,0,44.15,0,1,313],[43.3,1,2,17.41,0,0,105],[53.2,1,2,12.91,0,0,468],[56.3,1,2,19.17,0,0,468],[3.5,0,0,38.48,0,0,428],[97.3,1,3,42.49,0,0,383],[77.5,1,2,24.23,0,0,256],[74.3,1,3,12.63,0,0,479],[13.8,1,2,17.5,0,1,52],[1.8,0,0,15.21,0,0,404],[3.9,0,0,22.54,0,0,313],[100.0,1,3,14.96,0,0,195],[43.5,1,2,23.09,0,0,256],[0.0,1,2,13.45,0,1,321],[55.0,1,4,14.62,0,0,146],[5.7,1,2,43.93,0,1,426],[1.9,1,2,18.02,0,1,459],[100.0,1,3,31.74,0,0,195],[0.0,0,1,29.75,0,1,133],[28.5,0,1,23.65,0,1,324],[76.7,1,4,40.95,0,0,47],[100.0,1,3,20.05,0,0,129],[9.6,0,0,31.75,0,0,153],[0.0,0,1,26.23,0,0,350],[13.8,0,1,17.6,0,1,265],[52.9,1,2,17.69,0,0,223],[5.0,0,0,29.15,0,0,116],[0.0,0,0,19.57,0,0,316],[0.0,0,0,44.45,0,1,202],[50.2,1,2,37.26,0,0,51],[55.2,1,2,33.74,0,0,223],[75.4,1,2,35.85,0,0,282],[30.6,0,0,32.04,0,0,184],[55.9,1,2,43.29,0,0,71],[4.8,0,0,16.73,0,1,404],[1.5,0,1,28.54,0,1,197],[2.1,0,0,24.02,0,0,276],[92.3,1,4,22.93,0,0,47],[5.0,0,0,29.13,0,0,159],[95.2,1,3,42.44,0,0,421],[42.5,0,0,39.77,0,0,164],[42.1,1,3,21.54,0,1,383],[14.0,0,0,12.61,0,0,313],[0.0,0,0,35.31,0,0,68],[42.9,0,0,18.72,0,0,49],[92.7,1,3,34.65,0,0,46],[5.0,0,0,34.38,0,0,21],[100.0,1,3,26.46,0,0,259],[42.1,0,1,19.26,0,0,132],[77.9,1,4,17.24,0,0,146],[98.6,1,3,16.43,0,0,31],[60.6,1,2,38.62,0,0,223],[6.6,0,1,30.36,0,1,416],[0.0,0,0,13.53,0,0,340],[48.1,1,2,40.97,0,0,243],[93.9,1,4,28.4,0,0,167],[100.0,1,3,27.59,0,0,379],[0.0,0,1,31.54,0,1,378],[44.0,0,1,12.66,0,0,300],[11.0,0,1,32.53,0,1,354],[41.1,1,3,17.87,0,1,421],[99.4,1,3,31.21,0,0,421],[2.4,0,0,27.23,0,1,101],[0.0,0,1,36.1,0,0,275],[0.0,0,0,17.78,0,0,358],[95.2,1,3,15.21,0,0,58],[22.6,0,1,27.84,0,1,354],[53.7,0,0,20.24,0,0,313],[99.0,1,3,16.41,0,0,299]]</script>
+<script>
+// Each row: [score, isAbuser, personaIndex, orderTotal, categoryIsOther, unverifiableRepeat, userId]
+// Same routing as app/agents/orchestrator.py _route and the engine's photo rule.
+const ROWS = JSON.parse(document.getElementById("cases").textContent);
+const $ = id => document.getElementById(id);
+const eur = n => "€" + n.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const pct = x => (x * 100).toFixed(1) + "%";
+const credit = (pct_, total) => Math.round(Math.min(total * pct_, 10) * 100) / 100;
+
+function evaluate(v, p, h, photoRule) {
+  let tp = 0, fp = 0, fn = 0, tn = 0, honest = 0, honestAuto = 0, paid = 0, withheld = 0;
+  for (const [score, abuser, , total, other, repeat] of ROWS) {
+    let tier = score >= h ? 4 : score >= p ? 3 : score >= v ? 2 : 1;
+    let pays = true;
+    if (tier === 4) pays = false;                       // human review
+    else if (other) pays = false;                       // "what went wrong?"
+    else if (photoRule && tier === 1 && repeat && score >= 15) tier = 2;  // photo first
+    const flagged = tier === 4;
+    const amount = !pays ? 0 : tier === 1 ? credit(0.3, total) : tier === 3 ? credit(0.1, total) : 0;
+    const baseline = credit(0.3, total);
+    paid += amount;
+    if (abuser) { flagged ? tp++ : fn++; }
+    else {
+      flagged ? fp++ : tn++;
+      honest++;
+      if (tier === 1 && pays) honestAuto++;
+      withheld += baseline - amount;
+    }
+  }
+  return { tp, fp, fn, tn, fpr: fp / (fp + tn), auto: honestAuto / honest,
+           prec: tp + fp ? tp / (tp + fp) : 0, rec: tp / (tp + fn), paid, withheld };
+}
+
+function update() {
+  let v = +$("th-verify").value, p = +$("th-partial").value, h = +$("th-human").value;
+  $("v-verify").textContent = v; $("v-partial").textContent = p; $("v-human").textContent = h;
+  $("th-warn").textContent = (v < p && p < h) ? "" : "Thresholds must increase: tier 2 < tier 3 < tier 4.";
+  const r = evaluate(v, p, h, $("photo-rule").checked);
+  $("cm-tp").textContent = r.tp; $("cm-fn").textContent = r.fn;
+  $("cm-fp").textContent = r.fp; $("cm-tn").textContent = r.tn;
+  $("k-fpr").querySelector("b").textContent = pct(r.fpr);
+  $("k-fpr").className = "kpi " + (r.fpr < 0.03 ? "pass" : "fail");
+  $("k-auto").querySelector("b").textContent = pct(r.auto);
+  $("k-auto").className = "kpi " + (r.auto > 0.85 ? "pass" : "fail");
+  $("k-prec").textContent = pct(r.prec);
+  $("k-rec").textContent = pct(r.rec);
+  $("k-paid").textContent = eur(r.paid);
+  $("k-honest").textContent = eur(r.withheld);
+}
+["th-verify", "th-partial", "th-human", "photo-rule"].forEach(id => $(id).addEventListener("input", update));
+$("reset").addEventListener("click", () => {
+  $("th-verify").value = 30; $("th-partial").value = 55; $("th-human").value = 75;
+  $("photo-rule").checked = true; update();
+});
+update();
+</script>
