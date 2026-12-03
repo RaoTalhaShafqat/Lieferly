@@ -84,7 +84,7 @@ NUMBER_WORDS = (
 )
 PROMISE = re.compile(
     r"refund|reimburs|money back|erstatt|geld zurück|\d+\s*%|percent|prozent"
-    rf"|\b(?:{NUMBER_WORDS})\s+(?:euro|eur)\b",
+    rf"|\b(?:{NUMBER_WORDS})\s+(?:euro|eur)s?\b",  # s?: "ten euros"
     re.IGNORECASE,
 )
 

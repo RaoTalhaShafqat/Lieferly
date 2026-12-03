@@ -250,6 +250,7 @@ def test_keywords_found_by_the_evaluation(text, category):
         "We refund 100% of your order.",
         "We've added EUR 10 to your account.",
         "Wir erstatten dir zehn Euro.",
+        "We'll add ten euros to your account.",  # plural, and no "refund" to give it away
     ],
 )
 def test_reply_check_catches_money_promises(draft):
