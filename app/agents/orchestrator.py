@@ -16,6 +16,12 @@ admin gets the same case file as for tier 4. Code then routes the case to the
 review queue and pays nothing automatically. This can only ever lower an
 automatic payout, never raise it. A bare request with no complaint in it
 saves no complaint row, so the order's one complaint is not used up.
+
+"Please refund me" (Milestone 4): a message that names no problem (category
+`other`) can't be checked against the order data, so it never pays
+automatically. The first time we ask what went wrong (no complaint row); if
+the next message on that order still names no known problem, a colleague
+decides (queue reason `unclear_claim`).
 """
 
 import json
@@ -28,7 +34,14 @@ from sqlmodel import Session, select
 from app.agents.evidence import EvidenceResult, run_evidence
 from app.agents.intake import IntakeResult, asks_for_human, detect_language, run_intake
 from app.agents.policy import CitedClause, clauses_for_decision, run_policy
-from app.agents.response import DUPLICATE, HANDOFF, PHOTO_RECEIVED, ResponseContext, run_response
+from app.agents.response import (
+    CLARIFY,
+    DUPLICATE,
+    HANDOFF,
+    PHOTO_RECEIVED,
+    ResponseContext,
+    run_response,
+)
 from app.agents.risk import RiskResult, run_risk
 from app.llm import LLM, Answer
 from app.models import AuditLog, Category, Complaint, Credit, Decision, Order, ReviewQueue, User
@@ -58,8 +71,10 @@ class AgentTrace(BaseModel):
 
 class ComplaintCase(BaseModel):
     # decided: the engine's decision stands. handed_off: the customer asked for a
-    # person, so a human decides. duplicate: this order was already handled.
-    status: Literal["decided", "handed_off", "duplicate"]
+    # person. needs_details: no problem named yet, we asked what went wrong.
+    # unclear_claim: still no known problem after asking, so a human decides.
+    # duplicate: this order was already handled.
+    status: Literal["decided", "handed_off", "needs_details", "unclear_claim", "duplicate"]
     case_id: int | None  # the audit_log id; None for a duplicate
     complaint_id: int | None
     reply: str
@@ -119,12 +134,19 @@ def handle_complaint(
         risk.features, evidence.value.report, intake.value.category, order.total_eur, now
     )
 
-    # 5b: if the customer asked for a person (checked after intake above), the
-    # only effect is "no automatic payout, a human decides". Never more money.
-    paid = 0.0 if handoff else decision.credit_eur
+    # 5b: routing. Code decides where the case goes; it can only ever lower the
+    # automatic payout to €0, never raise it above the engine's amount.
+    asked_before = _asked_for_details(session, order.id)
+    route = _route(handoff, intake.value.category, decision.tier, asked_before)
+    paid = decision.credit_eur if route.pays else 0.0
 
-    # A handed-off case rests on the human-review clause, not on the engine's tier.
-    clauses = _merge_clauses(policy.value, clauses_for_decision(4 if handoff else decision.tier))
+    # A case going to a person rests on the human-review clause, not the engine's tier.
+    basis = 4 if route.queue_reason else decision.tier
+    clauses = (
+        policy.value
+        if route.status == "needs_details"
+        else _merge_clauses(policy.value, clauses_for_decision(basis))
+    )
 
     # 6: the reply, written from the decision.
     response = run_response(
@@ -133,9 +155,9 @@ def handle_complaint(
             language=intake.value.language,
             category=intake.value.category.value,
             claim_summary=intake.value.claim_summary,
-            tier=HANDOFF if handoff else decision.tier,
+            tier=route.reply_kind,
             credit_eur=paid,
-            credit_expires_on=None if handoff else decision.credit_expires_on,
+            credit_expires_on=decision.credit_expires_on if route.pays else None,
         ),
     )
 
@@ -148,13 +170,13 @@ def handle_complaint(
         _trace("response", response),
     ]
     case = ComplaintCase(
-        status="handed_off" if handoff else "decided",
+        status=route.status,
         case_id=None,
         complaint_id=None,
         reply=response.value.reply,
         tier=decision.tier,
         credit_paid_eur=paid,
-        queue_reason=_queue_reason(handoff, decision.tier),
+        queue_reason=route.queue_reason,
         llm_mode=llm.mode,
         intake=intake.value,
         evidence=evidence.value,
@@ -198,13 +220,36 @@ def _open_queue_row(session: Session, order_id: int) -> ReviewQueue | None:
     ).first()
 
 
-def _queue_reason(handoff: bool, tier: int) -> str | None:
-    """Why the case needs a human, or None if the engine's decision stands."""
-    if handoff and tier == 4:
-        return "customer_request+score"
+class Route(BaseModel):
+    """Where a scored case goes. Decided by code, from the engine's tier and two flags."""
+
+    status: str
+    reply_kind: int  # an engine tier 1-4, or HANDOFF / CLARIFY
+    queue_reason: str | None  # None = no review_queue row
+    pays: bool  # False = nothing is paid automatically
+
+
+def _route(handoff: bool, category: Category, tier: int, asked_before: bool) -> Route:
+    """Checked in order: asked for a person > tier 4 > no problem named > normal."""
     if handoff:
-        return "customer_request"
-    return "score" if tier == 4 else None
+        reason = "customer_request+score" if tier == 4 else "customer_request"
+        return Route(status="handed_off", reply_kind=HANDOFF, queue_reason=reason, pays=False)
+    if tier == 4:  # hard rule 2
+        return Route(status="decided", reply_kind=4, queue_reason="score", pays=False)
+    if category == Category.OTHER:
+        # Nothing we could check against the order data, so no automatic money.
+        if not asked_before:
+            return Route(status="needs_details", reply_kind=CLARIFY, queue_reason=None, pays=False)
+        return Route(status="unclear_claim", reply_kind=4, queue_reason="unclear_claim", pays=False)
+    return Route(status="decided", reply_kind=tier, queue_reason=None, pays=True)
+
+
+def _asked_for_details(session: Session, order_id: int) -> bool:
+    """Did we already ask this order's customer what went wrong?"""
+    row = session.exec(
+        select(AuditLog).where(AuditLog.order_id == order_id, AuditLog.outcome == "needs_details")
+    ).first()
+    return row is not None
 
 
 def _merge_clauses(first: list[CitedClause], second: list[CitedClause]) -> list[CitedClause]:
@@ -221,11 +266,11 @@ def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: dat
     assert d is not None and case.intake is not None and case.evidence is not None
     assert case.risk is not None
 
-    # A bare "human please" (nothing to classify) is not a complaint yet: no
-    # complaint row, so the customer can still complain about this order later.
+    # A bare "human please" or a message that names no problem is not a
+    # complaint yet: no complaint row, so the order's one complaint stays free.
     bare_handoff = case.status == "handed_off" and case.intake.category == Category.OTHER
     complaint = None
-    if not bare_handoff:
+    if not bare_handoff and case.status != "needs_details":
         complaint = Complaint(
             user_id=req.user_id,
             order_id=req.order_id,
@@ -264,6 +309,7 @@ def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: dat
         credit_eur=case.credit_paid_eur,
         engine_credit_eur=d.credit_eur,
         routed_to_human=case.status == "handed_off",
+        outcome=case.status,
         message=req.message,
         reasons_json=json.dumps(d.reasons),
         clauses_json=json.dumps([c.model_dump() for c in case.clauses]),
@@ -306,7 +352,7 @@ def handle_photo(
     """
     now = now or datetime.now(UTC)
     audit = session.get(AuditLog, case_id)
-    if audit is None or audit.tier != 2 or audit.routed_to_human or audit.complaint_id is None:
+    if audit is None or audit.tier != 2 or audit.outcome != "decided" or audit.complaint_id is None:
         raise ComplaintError(f"case {case_id} is not waiting for a photo")
 
     already = session.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case_id)).first()

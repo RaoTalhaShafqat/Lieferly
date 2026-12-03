@@ -107,9 +107,10 @@ def main() -> None:
               f"{case.intake.claim_summary}")  # fmt: skip
         print(f"evidence: {case.evidence.summary}")
         print(f"tools:    {', '.join(case.evidence.tool_calls)}")
-        print(f"decision: score {d.score}, tier {d.tier} ({d.action}), credit €{d.credit_eur:.2f}")
+        print(f"decision: score {d.score}, tier {d.tier} ({d.action}), engine credit "
+              f"€{d.credit_eur:.2f}, paid now €{case.credit_paid_eur:.2f}")  # fmt: skip
         if case.queue_reason:
-            print(f"queued:   {case.queue_reason} (paid now: €{case.credit_paid_eur:.2f})")
+            print(f"queued:   {case.queue_reason}")
         for r in d.reasons:
             print(f"  - {r}")
         print(f"clauses:  {json.dumps([c.id for c in case.clauses])}")

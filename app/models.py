@@ -148,6 +148,8 @@ class AuditLog(SQLModel, table=True):
     # True when the customer asked for a person: nothing is paid automatically
     # and the case goes to the review queue, whatever the engine's tier.
     routed_to_human: bool = False
+    # What happened: decided | handed_off | needs_details | unclear_claim
+    outcome: str = "decided"
     # What the engine would have paid. Differs from credit_eur only when
     # the case was routed to a human instead.
     engine_credit_eur: float = 0.0

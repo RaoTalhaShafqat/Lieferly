@@ -225,6 +225,7 @@ const TIER_NAME = { 1: "auto-approve", 2: "verify (photo)", 3: "partial", 4: "hu
 const REASON_LABEL = {
   score: "high score", customer_request: "asked for a person",
   "customer_request+score": "asked for a person + high score", photo_received: "photo received",
+  unclear_claim: "no known problem named",
 };
 
 async function api(path, options = {}) {
@@ -406,10 +407,15 @@ function renderExplain(r) {
     return;
   }
   const d = x.decision, ev = x.evidence.report, f = x.risk.features;
-  const banner = r.status === "handed_off"
-    ? `<div class="banner"><b>Handed to a colleague</b> because the customer asked for a person.
-       The engine's result below is kept for the admin; nothing was paid automatically
-       (engine would have paid ${eur(d.credit_eur)}).</div>` : "";
+  const BANNERS = {
+    handed_off: `<b>Handed to a colleague</b> because the customer asked for a person.`,
+    needs_details: `<b>Asked what went wrong.</b> The message names no problem that could be
+      checked against the order, so nothing is paid until the customer says what happened.`,
+    unclear_claim: `<b>Sent to a colleague.</b> Still no known problem after asking once.`,
+  };
+  const banner = BANNERS[r.status] ? `<div class="banner">${BANNERS[r.status]}
+    The engine's result below is kept for the admin; nothing was paid automatically
+    (engine would have paid ${eur(d.credit_eur)}).</div>` : "";
   const maxPts = Math.max(1, ...Object.values(d.contributions));
   const bars = Object.entries(d.contributions).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
     `<div class="${v ? "" : "zero"}"><span>${esc(k)}</span>
@@ -423,7 +429,7 @@ function renderExplain(r) {
     <h3>Score</h3>
     <div class="row"><b style="font-size:20px">${d.score}</b>
       <span class="tier" style="background:${TIER_COLOR[d.tier]}">Tier ${d.tier} · ${TIER_NAME[d.tier]}</span>
-      <span class="muted">${r.status === "handed_off" ? "paid €0.00" : "paid " + eur(d.credit_eur)}</span></div>
+      <span class="muted">paid ${eur(x.credit_paid_eur)}</span></div>
     <div class="scorebar"><i style="left:calc(${d.score}% - 1px)"></i></div>
     <div class="scale"><span>0</span><span>30</span><span>55</span><span>75</span><span>100</span></div>
     <h3>Reasons</h3><ul class="plain">${d.reasons.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>

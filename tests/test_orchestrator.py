@@ -316,3 +316,56 @@ def test_photo_for_a_case_that_did_not_ask_for_one_is_refused(db):
         handle_photo(db, MockLLM(), case.case_id, NOW)
     with pytest.raises(ComplaintError):
         handle_photo(db, MockLLM(), 999_999, NOW)
+
+
+# --- "please refund me": no problem named (Milestone 4) -----------------------
+
+
+def test_refund_request_without_a_problem_pays_nothing_and_asks_what_went_wrong(db):
+    """The gap found in live testing: 'please refund me' on an on-time order paid 30%."""
+    order = fresh_order(db, "opportunist", late=False)
+    before = (count(db, Complaint), count(db, Credit), count(db, ReviewQueue))
+
+    case = complain(db, order, "Please refund me")
+
+    assert case.status == "needs_details" and case.credit_paid_eur == 0
+    assert "what the problem" in case.reply and "€" not in case.reply
+    assert (count(db, Complaint), count(db, Credit), count(db, ReviewQueue)) == before
+    row = db.get(AuditLog, case.case_id)
+    assert row.outcome == "needs_details" and row.complaint_id is None and row.credit_eur == 0
+
+
+def test_follow_up_naming_a_problem_gets_the_normal_checks(db):
+    order = fresh_order(db, "opportunist", late=False)
+    complain(db, order, "Please refund me")
+
+    case = complain(db, order, "It came late.")
+
+    assert case.status == "decided" and case.intake.category.value == "late"
+    # The order was on time, so the claim is now checked and contradicted.
+    assert case.risk.features.claim_contradicted is True
+    assert case.decision.contributions["claim_contradicted"] == 30
+
+
+def test_second_message_still_without_a_known_problem_goes_to_a_person(db):
+    order = fresh_order(db, "honest_rare")
+    complain(db, order, "Something was off with my order.")
+
+    case = complain(db, order, "I was charged twice for it.")
+
+    assert case.status == "unclear_claim" and case.credit_paid_eur == 0
+    assert case.queue_reason == "unclear_claim" and "colleague" in case.reply
+    assert case.complaint_id is not None  # now it counts as the order's complaint
+    queued = db.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case.case_id)).one()
+    assert queued.reason == "unclear_claim"
+    assert complain(db, order, "Hello?").status == "duplicate"
+
+
+def test_route_order_of_checks():
+    from app.agents.orchestrator import _route
+    from app.models import Category
+
+    assert _route(True, Category.OTHER, 1, False).status == "handed_off"
+    assert _route(False, Category.OTHER, 4, False).queue_reason == "score"  # tier 4 wins
+    assert _route(False, Category.OTHER, 1, False).pays is False
+    assert _route(False, Category.COLD, 1, False).pays is True

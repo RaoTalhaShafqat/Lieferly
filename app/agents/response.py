@@ -26,6 +26,7 @@ Language = Literal["de", "en"]
 DUPLICATE = 0  # this order already has a complaint
 HANDOFF = 5  # the customer asked for a person
 PHOTO_RECEIVED = 6  # a tier-2 customer sent the requested photo
+CLARIFY = 7  # the message names no problem: ask what went wrong
 
 
 class ResponseContext(BaseModel):
@@ -58,6 +59,9 @@ Follow the decision you are given exactly:
 - tier 5: the customer asked for a person: say their request was passed to a colleague
   who will get back to them within 24 hours (do not try to solve the issue yourself)
 - tier 6: thank them for the photo and say a colleague will check it within 24 hours
+- tier 7: the message does not say what went wrong: ask them politely to describe the
+  problem with the order (for example cold, late, missing, wrong or damaged items);
+  do not promise any refund or credit
 Mention no money amount other than the one given. Never promise anything not
 listed. Never accuse the customer and never use the words fraud or abuse."""
 
@@ -96,6 +100,8 @@ TEMPLATES: dict[str, dict[int, str]] = {
         "within 24 hours.",
         6: "Thank you for the photo. A colleague will check it and complete your complaint "
         "within 24 hours.",
+        7: "We're sorry something went wrong. Could you tell us what the problem with your "
+        "order was, for example cold, late, missing, wrong or damaged items?",
     },
     "de": {
         0: "Wir haben deine Reklamation zu dieser Bestellung bereits erhalten "
@@ -111,6 +117,8 @@ TEMPLATES: dict[str, dict[int, str]] = {
         "weitergegeben, die oder der sich innerhalb von 24 Stunden bei dir meldet.",
         6: "Danke für das Foto. Eine Kollegin oder ein Kollege prüft es und schließt deine "
         "Reklamation innerhalb von 24 Stunden ab.",
+        7: "Das tut uns leid. Kannst du uns sagen, was mit deiner Bestellung nicht gestimmt "
+        "hat, zum Beispiel kalt, zu spät, etwas fehlte, falsch oder beschädigt?",
     },
 }
 

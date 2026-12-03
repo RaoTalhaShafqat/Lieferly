@@ -34,7 +34,7 @@ def schema_is_current(engine: Engine) -> bool:
     """False if the database was built before the newest columns were added."""
     columns = {c["name"] for c in inspect(engine).get_columns("audit_log")}
     queue = {c["name"] for c in inspect(engine).get_columns("review_queue")}
-    return "routed_to_human" in columns and "reason" in queue
+    return "outcome" in columns and "reason" in queue
 
 
 def create_tables(engine: Engine, drop_first: bool = False) -> None:
