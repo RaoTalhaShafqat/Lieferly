@@ -50,9 +50,10 @@ KEYWORDS: list[tuple[Category, tuple[str, ...]]] = [
     (Category.DAMAGED, ("spill", "crushed", "leak", "soaked", "ruined", "damaged", "ausgelaufen",
                         "zerdrückt", "kaputt", "durchnässt", "beschädigt", "gelaufen",
                         "verschüttet")),
-    (Category.COLD, ("cold", "lukewarm", "kalt", "lauwarm")),
+    (Category.COLD, ("cold", "lukewarm", "freezing", "not hot", "kalt", "eiskalt", "lauwarm",
+                     "nicht warm")),
     (Category.LATE, ("late", "waited", "forever", "took ages", "longer than", "took way",
-                     "spät", "gewartet", "ewig", "gedauert", "verspätet")),
+                     "spät", "gewartet", "ewig", "gedauert", "verspätet", "verspätung")),
 ]  # fmt: skip
 
 # Phrases that mean "let me talk to a person". Matched at word starts like the

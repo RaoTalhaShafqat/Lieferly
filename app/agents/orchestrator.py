@@ -29,6 +29,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.agents.evidence import EvidenceResult, run_evidence
@@ -185,7 +186,14 @@ def handle_complaint(
         clauses=clauses,
         trace=trace,
     )
-    _save(session, req, case, now)
+    try:
+        _save(session, req, case, now)
+    except IntegrityError:
+        # Another request for this order was saved a moment earlier (double click,
+        # retry). The database's one-complaint-per-order rule refused this one, and
+        # the rollback drops its credit and audit row too.
+        session.rollback()
+        return _short_reply(llm, req.message, DUPLICATE, "duplicate")
     return case
 
 

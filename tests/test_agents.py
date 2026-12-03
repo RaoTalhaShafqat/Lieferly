@@ -240,3 +240,22 @@ def test_keywords_found_by_the_evaluation(text, category):
     from app.agents.intake import mock_intake
 
     assert mock_intake(text).category.value == category
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "We'll refund ten euros right away.",
+        "You'll get a full refund.",
+        "We refund 100% of your order.",
+        "We've added EUR 10 to your account.",
+        "Wir erstatten dir zehn Euro.",
+    ],
+)
+def test_reply_check_catches_money_promises(draft):
+    """Red team R6: promises the amount check couldn't compare."""
+    from app.agents.response import ResponseContext, check_reply
+
+    ctx = ResponseContext(language="en", category="cold", claim_summary="", tier=2,
+                          credit_eur=0.0, credit_expires_on=None)  # fmt: skip
+    assert check_reply(draft, ctx) in ("money_promise", "wrong_amount")

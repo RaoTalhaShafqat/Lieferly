@@ -7,7 +7,7 @@
 | Metric | Result | Target | |
 |---|---|---|---|
 | False-positive rate on honest complaints | 0.2% | < 3% | ✅ |
-| Honest complaints auto-approved (tier 1) | 88.3% | > 85% | ✅ |
+| Honest complaints auto-approved (tier 1) | 86.6% | > 85% | ✅ |
 
 ## Confusion matrix (per complaint)
 
@@ -18,7 +18,7 @@
 
 - Precision: **99.6%** (of flagged complaints, how many were abusers')
 - Recall: **42.9%** (of abusers' complaints, how many were flagged)
-- Abusers' complaints still paid automatically: 33.5%
+- Abusers' complaints still paid automatically: 29.3%
 
 ## Per customer
 
@@ -31,10 +31,10 @@
 
 | Persona | Complaints | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Asked for details |
 |---|---|---|---|---|---|---|
-| honest_rare | 344 | 83.1% | 16.0% | 0.9% | 0.0% | 0.0% |
-| honest_unlucky | 236 | 95.8% | 3.8% | 0.0% | 0.4% | 0.0% |
-| opportunist | 206 | 35.9% | 39.8% | 20.9% | 3.4% | 0.0% |
-| serial_abuser | 274 | 4.7% | 12.4% | 12.4% | 70.4% | 0.0% |
+| honest_rare | 344 | 81.4% | 17.7% | 0.9% | 0.0% | 0.0% |
+| honest_unlucky | 236 | 94.1% | 5.5% | 0.0% | 0.4% | 0.0% |
+| opportunist | 206 | 27.7% | 48.1% | 20.9% | 3.4% | 0.0% |
+| serial_abuser | 274 | 2.9% | 14.2% | 12.4% | 70.4% | 0.0% |
 | ring | 42 | 0.0% | 16.7% | 26.2% | 57.1% | 0.0% |
 
 ## Money
@@ -44,10 +44,10 @@
 | | € |
 |---|---|
 | Baseline: always credit 30% (cap €10) | 8721.10 |
-| Paid automatically by this system | 5018.51 |
-| Saved | 3702.59 |
-| … of which on abusers' complaints | 3160.47 |
-| … withheld from honest complaints at decision time | 542.12 |
+| Paid automatically by this system | 4777.68 |
+| Saved | 3943.42 |
+| … of which on abusers' complaints | 3329.39 |
+| … withheld from honest complaints at decision time | 614.03 |
 
 "Withheld" is not all lost: tier-2 customers get paid after a photo and tier-4 cases after a human approves. This replay can't simulate those follow-ups, so it shows the worst case for honest customers.
 

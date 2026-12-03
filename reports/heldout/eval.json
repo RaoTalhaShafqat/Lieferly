@@ -9,7 +9,7 @@
   "precision": 0.9956,
   "recall": 0.4291,
   "fpr_honest_complaints": 0.0017,
-  "honest_auto_approved": 0.8828,
+  "honest_auto_approved": 0.8655,
   "honest_needs_details": 0.0,
   "users": {
     "honest": 266,
@@ -19,60 +19,60 @@
   },
   "money": {
     "baseline_eur": 8721.1,
-    "paid_eur": 5018.51,
-    "saved_eur": 3702.59,
-    "saved_on_abusers_eur": 3160.47,
-    "withheld_from_honest_eur": 542.12,
-    "abuser_complaints_paid_automatically": 0.3352
+    "paid_eur": 4777.68,
+    "saved_eur": 3943.42,
+    "saved_on_abusers_eur": 3329.39,
+    "withheld_from_honest_eur": 614.03,
+    "abuser_complaints_paid_automatically": 0.2931
   },
   "intake_accuracy_mock": 1.0,
   "per_persona": {
     "honest_rare": {
       "complaints": 344,
       "tiers": {
-        "1": 0.8314,
-        "2": 0.1599,
+        "1": 0.814,
+        "2": 0.1773,
         "3": 0.0087,
         "4": 0.0
       },
       "needs_details": 0.0,
-      "paid_eur": 2273.05,
+      "paid_eur": 2232.14,
       "baseline_eur": 2732.42
     },
     "honest_unlucky": {
       "complaints": 236,
       "tiers": {
-        "1": 0.9576,
-        "2": 0.0381,
+        "1": 0.9407,
+        "2": 0.0551,
         "3": 0.0,
         "4": 0.0042
       },
       "needs_details": 0.0,
-      "paid_eur": 1786.78,
+      "paid_eur": 1755.78,
       "baseline_eur": 1869.53
     },
     "opportunist": {
       "complaints": 206,
       "tiers": {
-        "1": 0.3592,
-        "2": 0.3981,
+        "1": 0.2767,
+        "2": 0.4806,
         "3": 0.2087,
         "4": 0.034
       },
       "needs_details": 0.0,
-      "paid_eur": 727.65,
+      "paid_eur": 593.39,
       "baseline_eur": 1657.32
     },
     "serial_abuser": {
       "complaints": 274,
       "tiers": {
-        "1": 0.0474,
-        "2": 0.1241,
+        "1": 0.0292,
+        "2": 0.1423,
         "3": 0.1241,
         "4": 0.7044
       },
       "needs_details": 0.0,
-      "paid_eur": 197.74,
+      "paid_eur": 163.08,
       "baseline_eur": 2123.18
     },
     "ring": {

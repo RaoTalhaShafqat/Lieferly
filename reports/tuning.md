@@ -51,3 +51,17 @@ python scripts/evaluate.py --seed 7 --out reports/heldout
 git show 97bf503:config/risk_weights.yaml > /tmp/v1.yaml
 python scripts/evaluate.py --seed 7 --config /tmp/v1.yaml --out /tmp/v1   # old weights
 ```
+
+## After the red team
+
+The red-team fixes (`red_team.md`) added a rule for unverifiable claims. That rule moved
+the final numbers (held-out seed 7):
+
+| | FPR honest | Honest auto-approved | Recall | Abusers' complaints paid automatically | Saved € |
+|---|---|---|---|---|---|
+| weights B only | 0.2% | 88.3% | 42.9% | 33.5% | 3,702.59 |
+| weights B + photo rule (final) | 0.2% | 86.6% | 42.9% | 29.3% | 3,943.42 |
+
+Recall doesn't change because the rule only turns tier 1 into tier 2 (a photo request).
+It never flags anyone for human review. The current numbers are in `eval.md` and
+`heldout/eval.md`.

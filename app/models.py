@@ -81,7 +81,9 @@ class Complaint(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", index=True)
-    order_id: int = Field(foreign_key="orders.id", index=True)
+    # unique: one complaint per order, enforced by the database itself so two
+    # requests arriving at the same moment can't both get through (red team R9).
+    order_id: int = Field(foreign_key="orders.id", unique=True)
     category: str
     text: str
     photo_provided: bool = False

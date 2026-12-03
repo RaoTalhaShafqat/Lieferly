@@ -31,10 +31,18 @@ def get_engine(path: Path | str | None = None) -> Engine:
 
 
 def schema_is_current(engine: Engine) -> bool:
-    """False if the database was built before the newest columns were added."""
-    columns = {c["name"] for c in inspect(engine).get_columns("audit_log")}
-    queue = {c["name"] for c in inspect(engine).get_columns("review_queue")}
-    return "outcome" in columns and "reason" in queue
+    """False if the database was built by an older version of the code."""
+    db = inspect(engine)
+    if not {"audit_log", "review_queue", "complaints"} <= set(db.get_table_names()):
+        return False
+    columns = {c["name"] for c in db.get_columns("audit_log")}
+    queue = {c["name"] for c in db.get_columns("review_queue")}
+    # SQLite reports a UNIQUE column as a unique index or constraint, depending on how
+    # the table was created, so check both.
+    unique_sets = [i["column_names"] for i in db.get_indexes("complaints") if i["unique"]]
+    unique_sets += [u["column_names"] for u in db.get_unique_constraints("complaints")]
+    one_per_order = ["order_id"] in unique_sets
+    return "outcome" in columns and "reason" in queue and one_per_order
 
 
 def create_tables(engine: Engine, drop_first: bool = False) -> None:

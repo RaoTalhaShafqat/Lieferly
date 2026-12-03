@@ -369,3 +369,19 @@ def test_route_order_of_checks():
     assert _route(False, Category.OTHER, 4, False).queue_reason == "score"  # tier 4 wins
     assert _route(False, Category.OTHER, 1, False).pays is False
     assert _route(False, Category.COLD, 1, False).pays is True
+
+
+def test_database_refuses_a_second_complaint_for_the_same_order(db):
+    """Red team R9: even if two requests both pass the 'already complained?' check."""
+    from unittest.mock import patch
+
+    order = fresh_order(db, "honest_rare", late=True)
+    first = complain(db, order, "Late delivery.")
+    credits = count(db, Credit)
+    # Pretend the earlier check didn't see the first complaint, like a request that
+    # arrived at the same instant.
+    with patch("app.agents.orchestrator._already_complained", return_value=False):
+        second = complain(db, order, "Late delivery!!")
+    assert first.status == "decided" and second.status == "duplicate"
+    assert count(db, Credit) == credits
+    assert len(db.exec(select(Complaint).where(Complaint.order_id == order.id)).all()) == 1

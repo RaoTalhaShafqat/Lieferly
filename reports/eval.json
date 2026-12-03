@@ -9,7 +9,7 @@
   "precision": 1.0,
   "recall": 0.4436,
   "fpr_honest_complaints": 0.0,
-  "honest_auto_approved": 0.8982,
+  "honest_auto_approved": 0.8748,
   "honest_needs_details": 0.0,
   "users": {
     "honest": 275,
@@ -19,72 +19,72 @@
   },
   "money": {
     "baseline_eur": 9026.1,
-    "paid_eur": 5144.17,
-    "saved_eur": 3881.93,
-    "saved_on_abusers_eur": 3387.37,
-    "withheld_from_honest_eur": 494.56,
-    "abuser_complaints_paid_automatically": 0.2921
+    "paid_eur": 4895.01,
+    "saved_eur": 4131.09,
+    "saved_on_abusers_eur": 3529.27,
+    "withheld_from_honest_eur": 601.82,
+    "abuser_complaints_paid_automatically": 0.2551
   },
   "intake_accuracy_mock": 1.0,
   "per_persona": {
     "honest_rare": {
       "complaints": 339,
       "tiers": {
-        "1": 0.8525,
-        "2": 0.1445,
+        "1": 0.8496,
+        "2": 0.1475,
         "3": 0.0029,
         "4": 0.0
       },
       "needs_details": 0.0,
-      "paid_eur": 2280.1,
+      "paid_eur": 2275.57,
       "baseline_eur": 2691.36
     },
     "honest_unlucky": {
       "complaints": 260,
       "tiers": {
-        "1": 0.9577,
-        "2": 0.0423,
+        "1": 0.9077,
+        "2": 0.0923,
         "3": 0.0,
         "4": 0.0
       },
       "needs_details": 0.0,
-      "paid_eur": 1988.51,
+      "paid_eur": 1885.78,
       "baseline_eur": 2071.81
     },
     "opportunist": {
       "complaints": 242,
       "tiers": {
-        "1": 0.281,
-        "2": 0.3926,
+        "1": 0.2149,
+        "2": 0.4587,
         "3": 0.2025,
         "4": 0.124
       },
       "needs_details": 0.0,
-      "paid_eur": 664.96,
+      "paid_eur": 551.31,
       "baseline_eur": 1914.19
     },
     "serial_abuser": {
       "complaints": 261,
       "tiers": {
-        "1": 0.0536,
-        "2": 0.1533,
+        "1": 0.046,
+        "2": 0.1609,
         "3": 0.0575,
         "4": 0.7356
       },
       "needs_details": 0.0,
-      "paid_eur": 160.79,
+      "paid_eur": 146.39,
       "baseline_eur": 2045.52
     },
     "ring": {
       "complaints": 38,
       "tiers": {
-        "1": 0.1053,
-        "2": 0.2105,
+        "1": 0.0526,
+        "2": 0.2632,
         "3": 0.2105,
         "4": 0.4737
       },
       "needs_details": 0.0,
-      "paid_eur": 49.81,
+      "paid_eur": 35.96,
       "baseline_eur": 303.22
     }
   },

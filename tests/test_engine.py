@@ -211,3 +211,29 @@ def test_rules_package_imports_no_llm(path):
             imported.append(node.module)
     bad = [m for m in imported if m.startswith(FORBIDDEN_IMPORTS)]
     assert not bad, f"{path.name} imports {bad}"
+
+
+# --- unverifiable claims from repeat complainers (red team R2/R3) ---------------
+
+
+def test_first_unverifiable_claim_is_still_paid(clean_features, on_time_evidence):
+    d = decide(clean_features, on_time_evidence, "missing_item", 20.0, NOW)
+    assert d.tier == 1 and d.credit_eur == 6.0
+
+
+def test_repeat_unverifiable_claim_with_risk_signals_asks_for_photo(on_time_evidence):
+    f = abuser_features(claim_contradicted=False, max_text_similarity=0.0, same_category_streak=1,
+                        shared_device_or_payment_with_flagged=False, cohort_zscore=0.0,
+                        complaint_rate=0.25, complaints_30d=2, complaints_90d=3)  # fmt: skip
+    d = decide(f, on_time_evidence, "missing_item", 20.0, NOW)
+    assert 15 <= d.score < 30  # would be tier 1 on score alone
+    assert d.tier == 2 and d.credit_eur == 0
+    assert "photo needed" in d.reasons[0]
+    # The same history with a cold claim is judged by the score as usual.
+    assert decide(f, on_time_evidence, "cold", 20.0, NOW).tier == 1
+
+
+def test_repeat_unverifiable_claim_without_risk_signals_is_paid(clean_features, on_time_evidence):
+    f = clean_features.model_copy(update={"complaints_90d": 1})
+    d = decide(f, on_time_evidence, "damaged", 20.0, NOW)
+    assert d.score < 15 and d.tier == 1

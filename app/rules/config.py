@@ -68,6 +68,18 @@ class LinkedAccountFlag(BaseModel):
     min_complaint_rate: float
 
 
+class UnverifiableClaims(BaseModel):
+    """Claims delivery data can't check (missing, wrong, damaged): when to ask for a photo."""
+
+    categories: list[str] = ["missing_item", "wrong_item", "damaged"]
+    # An unverifiable claim from someone with at least this many earlier complaints
+    # in 90 days gets a photo request (tier 2) instead of an automatic credit.
+    photo_if_complaints_90d: int = 1
+    # ...and whose score shows at least some risk. Without this second condition the
+    # rule withheld instant credits from too many honest-unlucky customers (eval).
+    photo_if_score_at_least: float = 15.0
+
+
 class RiskConfig(BaseModel):
     features: dict[str, FeatureWeight]
     min_reason_points: float = 1.0
@@ -75,6 +87,7 @@ class RiskConfig(BaseModel):
     credit: CreditRules
     evidence: EvidenceRules
     linked_account_flag: LinkedAccountFlag
+    unverifiable_claims: UnverifiableClaims = UnverifiableClaims()
 
     @model_validator(mode="after")
     def _all_features_present(self) -> "RiskConfig":

@@ -2,28 +2,28 @@
 <rect width="640" height="280" fill="#ffffff"/>
 <text x="130" y="22" font-size="14" font-weight="600" fill="#1d1d1b">Where each persona's complaints end up</text>
 <text x="122" y="57" text-anchor="end" fill="#1d1d1b">honest_rare</text>
-<rect x="130.0" y="40" width="399.1" height="24" fill="#2f8f5b"/>
-<text x="329.5" y="56" text-anchor="middle" fill="#ffffff">83%</text>
-<rect x="529.1" y="40" width="76.8" height="24" fill="#d4a017"/>
-<text x="567.4" y="56" text-anchor="middle" fill="#ffffff">16%</text>
+<rect x="130.0" y="40" width="390.7" height="24" fill="#2f8f5b"/>
+<text x="325.4" y="56" text-anchor="middle" fill="#ffffff">81%</text>
+<rect x="520.7" y="40" width="85.1" height="24" fill="#d4a017"/>
+<text x="563.3" y="56" text-anchor="middle" fill="#ffffff">18%</text>
 <rect x="605.8" y="40" width="4.2" height="24" fill="#d0621b"/>
 <text x="122" y="95" text-anchor="end" fill="#1d1d1b">honest_unlucky</text>
-<rect x="130.0" y="78" width="459.6" height="24" fill="#2f8f5b"/>
-<text x="359.8" y="94" text-anchor="middle" fill="#ffffff">96%</text>
-<rect x="589.6" y="78" width="18.3" height="24" fill="#d4a017"/>
-<rect x="607.9" y="78" width="2.0" height="24" fill="#b8323a"/>
+<rect x="130.0" y="78" width="451.5" height="24" fill="#2f8f5b"/>
+<text x="355.8" y="94" text-anchor="middle" fill="#ffffff">94%</text>
+<rect x="581.5" y="78" width="26.4" height="24" fill="#d4a017"/>
+<rect x="608.0" y="78" width="2.0" height="24" fill="#b8323a"/>
 <text x="122" y="133" text-anchor="end" fill="#1d1d1b">opportunist</text>
-<rect x="130.0" y="116" width="172.4" height="24" fill="#2f8f5b"/>
-<text x="216.2" y="132" text-anchor="middle" fill="#ffffff">36%</text>
-<rect x="302.4" y="116" width="191.1" height="24" fill="#d4a017"/>
-<text x="398.0" y="132" text-anchor="middle" fill="#ffffff">40%</text>
+<rect x="130.0" y="116" width="132.8" height="24" fill="#2f8f5b"/>
+<text x="196.4" y="132" text-anchor="middle" fill="#ffffff">28%</text>
+<rect x="262.8" y="116" width="230.7" height="24" fill="#d4a017"/>
+<text x="378.2" y="132" text-anchor="middle" fill="#ffffff">48%</text>
 <rect x="493.5" y="116" width="100.2" height="24" fill="#d0621b"/>
 <text x="543.6" y="132" text-anchor="middle" fill="#ffffff">21%</text>
 <rect x="593.7" y="116" width="16.3" height="24" fill="#b8323a"/>
 <text x="122" y="171" text-anchor="end" fill="#1d1d1b">serial_abuser</text>
-<rect x="130.0" y="154" width="22.8" height="24" fill="#2f8f5b"/>
-<rect x="152.8" y="154" width="59.6" height="24" fill="#d4a017"/>
-<text x="182.5" y="170" text-anchor="middle" fill="#ffffff">12%</text>
+<rect x="130.0" y="154" width="14.0" height="24" fill="#2f8f5b"/>
+<rect x="144.0" y="154" width="68.3" height="24" fill="#d4a017"/>
+<text x="178.2" y="170" text-anchor="middle" fill="#ffffff">14%</text>
 <rect x="212.3" y="154" width="59.6" height="24" fill="#d0621b"/>
 <text x="242.1" y="170" text-anchor="middle" fill="#ffffff">12%</text>
 <rect x="271.9" y="154" width="338.1" height="24" fill="#b8323a"/>

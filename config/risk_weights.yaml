@@ -65,6 +65,12 @@ evidence:                                 # used to decide if a cold/late claim 
   normal_pickup_wait_min: 10
   max_normal_detour_ratio: 1.3
 
+unverifiable_claims:                      # Milestone 4 (reports/red_team.md R2, R3)
+  # Delivery timings can't contradict these, so a repeat complainer could switch to them.
+  categories: [missing_item, wrong_item, damaged]
+  photo_if_complaints_90d: 1              # an earlier complaint in 90 days...
+  photo_if_score_at_least: 15             # ...and some risk signal -> photo first (IV.10.2)
+
 linked_account_flag:                      # when a linked account counts as "flagged"
   min_complaints_90d: 3
   min_complaint_rate: 0.3

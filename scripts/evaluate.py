@@ -498,8 +498,8 @@ def main() -> None:
     config = load_config_file(args.config) if args.config else load_config()
     summary = summarize(score(cases, config))
     live = live_intake_sample(cases, args.live_sample) if args.live_sample else None
-    source = f"seed {args.seed} (fresh)" if args.seed is not None else args.db
-    write_reports(summary, Path(args.out), f"Lieferly evaluation ({source})", live)
+    source = f"held-out seed {args.seed}" if args.seed is not None else args.db
+    write_reports(summary, Path(args.out), f"Lieferly evaluation: {source}", live)
 
     print(f"{summary['complaints']} complaints | FPR honest {pct(summary['fpr_honest_complaints'])}"
           f" | honest auto-approved {pct(summary['honest_auto_approved'])}"

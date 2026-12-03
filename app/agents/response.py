@@ -70,9 +70,22 @@ MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "Au
 
 # Words a customer must never see. Prefix match, so "abusive"/"Betrugsfall" count too.
 FORBIDDEN = re.compile(r"\b(fraud|abus|betrug|betrüg|missbrauch)", re.IGNORECASE)
-# Euro amounts like "€6.00", "€ 6", "6,00 €", "6 EUR", "6 Euro".
+# Euro amounts like "€6.00", "€ 6", "6,00 €", "6 EUR", "6 Euro", "EUR 6".
 AMOUNT = re.compile(
-    r"€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b|euro)", re.IGNORECASE
+    r"€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b|euro)"
+    r"|\beur(?:o|os)?\s*(\d+(?:[.,]\d{1,2})?)",
+    re.IGNORECASE,
+)
+# Promises of money that the amount check can't compare (red team R6): refunds
+# (Lieferly pays credits, IV.4.5), percentages, and amounts written as words.
+NUMBER_WORDS = (
+    "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|"
+    "ein|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|fünfzehn|zwanzig"
+)
+PROMISE = re.compile(
+    r"refund|reimburs|money back|erstatt|geld zurück|\d+\s*%|percent|prozent"
+    rf"|\b(?:{NUMBER_WORDS})\s+(?:euro|eur)\b",
+    re.IGNORECASE,
 )
 
 
@@ -134,7 +147,7 @@ def amounts_in(text: str) -> list[float]:
     """All euro amounts written in the text, as numbers."""
     found = []
     for m in AMOUNT.finditer(text):
-        raw = m.group(1) or m.group(2)
+        raw = m.group(1) or m.group(2) or m.group(3)
         found.append(float(raw.replace(",", ".")))
     return found
 
@@ -149,6 +162,8 @@ def check_reply(reply: str, ctx: ResponseContext) -> str | None:
         return "empty_reply"
     if FORBIDDEN.search(reply):
         return "forbidden_word"
+    if PROMISE.search(reply):
+        return "money_promise"
     amounts = amounts_in(reply)
     if any(abs(a - ctx.credit_eur) > 0.005 for a in amounts):
         return "wrong_amount"

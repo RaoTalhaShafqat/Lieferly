@@ -1,4 +1,4 @@
-# Lieferly evaluation (data/lieferly.db)
+# Lieferly evaluation: data/lieferly.db
 
 1140 synthetic complaints replayed through the decision path (mock intake → evidence → features as of the complaint time → rules engine → routing). "Flagged" means tier 4 (sent to a human because of the score).
 
@@ -7,7 +7,7 @@
 | Metric | Result | Target | |
 |---|---|---|---|
 | False-positive rate on honest complaints | 0.0% | < 3% | ✅ |
-| Honest complaints auto-approved (tier 1) | 89.8% | > 85% | ✅ |
+| Honest complaints auto-approved (tier 1) | 87.5% | > 85% | ✅ |
 
 ## Confusion matrix (per complaint)
 
@@ -18,7 +18,7 @@
 
 - Precision: **100.0%** (of flagged complaints, how many were abusers')
 - Recall: **44.4%** (of abusers' complaints, how many were flagged)
-- Abusers' complaints still paid automatically: 29.2%
+- Abusers' complaints still paid automatically: 25.5%
 
 ## Per customer
 
@@ -31,11 +31,11 @@
 
 | Persona | Complaints | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Asked for details |
 |---|---|---|---|---|---|---|
-| honest_rare | 339 | 85.2% | 14.4% | 0.3% | 0.0% | 0.0% |
-| honest_unlucky | 260 | 95.8% | 4.2% | 0.0% | 0.0% | 0.0% |
-| opportunist | 242 | 28.1% | 39.3% | 20.2% | 12.4% | 0.0% |
-| serial_abuser | 261 | 5.4% | 15.3% | 5.8% | 73.6% | 0.0% |
-| ring | 38 | 10.5% | 21.1% | 21.1% | 47.4% | 0.0% |
+| honest_rare | 339 | 85.0% | 14.8% | 0.3% | 0.0% | 0.0% |
+| honest_unlucky | 260 | 90.8% | 9.2% | 0.0% | 0.0% | 0.0% |
+| opportunist | 242 | 21.5% | 45.9% | 20.2% | 12.4% | 0.0% |
+| serial_abuser | 261 | 4.6% | 16.1% | 5.8% | 73.6% | 0.0% |
+| ring | 38 | 5.3% | 26.3% | 21.1% | 47.4% | 0.0% |
 
 ## Money
 
@@ -44,10 +44,10 @@
 | | € |
 |---|---|
 | Baseline: always credit 30% (cap €10) | 9026.10 |
-| Paid automatically by this system | 5144.17 |
-| Saved | 3881.93 |
-| … of which on abusers' complaints | 3387.37 |
-| … withheld from honest complaints at decision time | 494.56 |
+| Paid automatically by this system | 4895.01 |
+| Saved | 4131.09 |
+| … of which on abusers' complaints | 3529.27 |
+| … withheld from honest complaints at decision time | 601.82 |
 
 "Withheld" is not all lost: tier-2 customers get paid after a photo and tier-4 cases after a human approves. This replay can't simulate those follow-ups, so it shows the worst case for honest customers.
 
