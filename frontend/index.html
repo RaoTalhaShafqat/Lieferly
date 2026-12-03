@@ -63,6 +63,15 @@
   .msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
   .msg.bot { align-self: flex-start; background: #efeee9; border-bottom-left-radius: 4px; }
   .msg.sys { align-self: center; color: var(--muted); font-size: 12px; background: none; }
+  /* "Support is typing…" bubble shown while the server works on a reply. */
+  .typing { display: flex; gap: 4px; align-items: center; padding: 12px 14px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+              animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: 0.2s; }
+  .typing i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+                     40% { opacity: 1; transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.6; } }
   .composer { border-top: 1px solid var(--line); padding: 10px 14px; display: flex;
               flex-direction: column; gap: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -232,6 +241,7 @@ let users = [];            // from /demo/users
 let user = null, order = null;
 const threads = {};        // order_id -> [{who, text}], so switching orders keeps each chat
 const lastCase = {};       // order_id -> last /chat response (for the panel + photo button)
+const pending = new Set(); // order_ids waiting for a reply (shows the typing dots)
 
 // ---------- tabs + header ----------
 function showTab(name) {
@@ -302,7 +312,8 @@ $("chips").innerHTML = CHIPS.map((c) => `<button class="chip">${esc(c)}</button>
 $("chips").onclick = (e) => { if (e.target.matches(".chip")) { $("text").value = e.target.textContent; $("text").focus(); } };
 
 function renderChat() {
-  $("send").disabled = !order;
+  // One message at a time per order: Send stays off until the reply arrives.
+  $("send").disabled = !order || pending.has(order.order_id);
   if (!order) {
     $("chat-title").textContent = "No order selected";
     $("chat-sub").textContent = "Choose a customer and an order on the left.";
@@ -318,9 +329,19 @@ function renderChat() {
     div.textContent = m.text;
     $("messages").appendChild(div);
   }
+  if (pending.has(order.order_id)) {
+    // Live mode takes a few seconds (5 model calls), so show that someone is "typing".
+    const dots = document.createElement("div");
+    dots.className = "msg bot typing";
+    dots.setAttribute("role", "status");
+    dots.setAttribute("aria-label", "Support is typing");
+    dots.innerHTML = "<i></i><i></i><i></i>";
+    $("messages").appendChild(dots);
+  }
   const last = lastCase[order.order_id];
   // Tier 2 asked for a photo: offer to "send" one (we only record that it arrived).
-  if (last && last.status === "decided" && last.tier === 2 && !last.photoSent) {
+  if (last && last.status === "decided" && last.tier === 2 && !last.photoSent
+      && !pending.has(order.order_id)) {
     const b = document.createElement("button");
     b.className = "ghost"; b.style.alignSelf = "flex-start";
     b.textContent = "📷 Send photo";
@@ -331,24 +352,29 @@ function renderChat() {
   renderExplain(last);
 }
 
-function say(who, text) {
-  (threads[order.order_id] ||= []).push({ who, text });
+// Takes the order id explicitly: if you switch orders while waiting, the
+// reply still lands in the chat it belongs to.
+function say(orderId, who, text) {
+  (threads[orderId] ||= []).push({ who, text });
 }
 
 async function send() {
   const text = $("text").value.trim();
   if (!text || !order) return;
   const current = order;
-  say("me", text); $("text").value = ""; $("send").disabled = true; renderChat();
+  if (pending.has(current.order_id)) return;
+  say(current.order_id, "me", text); $("text").value = "";
+  pending.add(current.order_id); renderChat();
   try {
     const r = await api("/chat", { method: "POST", body: JSON.stringify({
       user_id: user.user_id, order_id: current.order_id, message: text, photo: $("photo").checked }) });
     lastCase[current.order_id] = r;
-    say("bot", r.reply);
+    say(current.order_id, "bot", r.reply);
     await refreshUsers();  // the order list shows which orders now have a complaint
   } catch (err) {
-    say("sys", "Error: " + err.message);
+    say(current.order_id, "sys", "Error: " + err.message);
   }
+  pending.delete(current.order_id);
   $("photo").checked = false;
   renderOrders(); renderChat();
 }
@@ -356,12 +382,15 @@ $("send").onclick = send;
 $("text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
 
 async function sendPhoto(last) {
-  say("me", "📷 [photo]");
+  const orderId = order.order_id;
+  say(orderId, "me", "📷 [photo]");
+  pending.add(orderId); renderChat();
   try {
     const r = await api(`/chat/${last.case_id}/photo`, { method: "POST" });
     last.photoSent = true;
-    say("bot", r.reply);
-  } catch (err) { say("sys", "Error: " + err.message); }
+    say(orderId, "bot", r.reply);
+  } catch (err) { say(orderId, "sys", "Error: " + err.message); }
+  pending.delete(orderId);
   renderChat();
 }
 
