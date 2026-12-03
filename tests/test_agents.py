@@ -225,3 +225,18 @@ def test_asks_for_human(text, expected):
 
     assert asks_for_human(text) is expected
     assert mock_intake(text).wants_human is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "category"),
+    [
+        # Phrasings the first evaluation found missing from the keyword list.
+        ("Delivery took way longer than shown in the app.", "late"),
+        ("Ein Artikel war nicht in der Lieferung.", "missing_item"),
+        ("Die Soße ist über die ganze Bestellung gelaufen.", "damaged"),
+    ],
+)
+def test_keywords_found_by_the_evaluation(text, category):
+    from app.agents.intake import mock_intake
+
+    assert mock_intake(text).category.value == category
