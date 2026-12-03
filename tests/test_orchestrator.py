@@ -207,6 +207,7 @@ def test_bare_human_request_goes_to_queue_without_using_up_the_order(db):
     assert case.status == "handed_off" and case.credit_paid_eur == 0
     assert case.queue_reason == "customer_request"
     assert "colleague" in case.reply and "€" not in case.reply
+    assert "II.2.5" in [c.id for c in case.clauses]  # rests on the human-review clause
     # Nothing paid and no complaint row: the order's one complaint is still free.
     assert (count(db, Complaint), count(db, Credit)) == before
     row = db.get(AuditLog, case.case_id)

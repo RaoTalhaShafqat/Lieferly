@@ -123,7 +123,8 @@ def handle_complaint(
     # only effect is "no automatic payout, a human decides". Never more money.
     paid = 0.0 if handoff else decision.credit_eur
 
-    clauses = _merge_clauses(policy.value, clauses_for_decision(decision.tier))
+    # A handed-off case rests on the human-review clause, not on the engine's tier.
+    clauses = _merge_clauses(policy.value, clauses_for_decision(4 if handoff else decision.tier))
 
     # 6: the reply, written from the decision.
     response = run_response(

@@ -95,7 +95,7 @@ def main() -> None:
             case = handle_complaint(session, llm, request, args.now)
         engine.dispose()
 
-    print(f"mode: {case.llm_mode}   user {user_id}   order {order_id}")
+    print(f"mode: {case.llm_mode}   user {user_id}   order {order_id}   status: {case.status}")
     print(f"message: {message}\n")
     for t in case.trace:
         extra = f" ({t.model})" if t.model else ""
@@ -108,6 +108,8 @@ def main() -> None:
         print(f"evidence: {case.evidence.summary}")
         print(f"tools:    {', '.join(case.evidence.tool_calls)}")
         print(f"decision: score {d.score}, tier {d.tier} ({d.action}), credit €{d.credit_eur:.2f}")
+        if case.queue_reason:
+            print(f"queued:   {case.queue_reason} (paid now: €{case.credit_paid_eur:.2f})")
         for r in d.reasons:
             print(f"  - {r}")
         print(f"clauses:  {json.dumps([c.id for c in case.clauses])}")

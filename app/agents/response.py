@@ -48,6 +48,7 @@ class ResponseResult(BaseModel):
 
 SYSTEM = """You write replies for Lieferly's food-delivery customer support chat.
 Write a short, warm reply (2-4 sentences) in the customer's language.
+In German, address the customer informally with "du", as Lieferly always does.
 Follow the decision you are given exactly:
 - tier 1: apologise and confirm the credit amount and its expiry date
 - tier 2: apologise and ask for a photo of the order so the complaint can be completed
