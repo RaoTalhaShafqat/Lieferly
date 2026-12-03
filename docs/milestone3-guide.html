@@ -1,0 +1,615 @@
+<title>Lieferly Milestone 3 Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky table of contents on the left, one readable column of prose on the right; code and tables may scroll sideways inside their own boxes. */
+:root {
+  --bg: #f6f8f8;
+  --surface: #ffffff;
+  --sunken: #eaf0ef;
+  --fg: #17211f;
+  --muted: #55625f;
+  --line: #d3dcda;
+  --accent: #0b6e63;
+  --accent-soft: #d5ece8;
+  --code-bg: #eef3f2;
+  --t1: #1f7a3a; --t1-bg: #dff1e4;
+  --t2: #8a6100; --t2-bg: #fbefcf;
+  --t3: #b24d0c; --t3-bg: #fde3d2;
+  --t4: #b3261e; --t4-bg: #fadad7;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101615; --surface: #161e1c; --sunken: #1c2624; --fg: #e3ebe9; --muted: #9aaba7;
+    --line: #2c3a37; --accent: #5cc7b8; --accent-soft: #173a35; --code-bg: #1a2321;
+    --t1: #7fd69a; --t1-bg: #17331f; --t2: #e8c060; --t2-bg: #3a2f10;
+    --t3: #f2a06a; --t3-bg: #3d2414; --t4: #f28b82; --t4-bg: #3f1b18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101615; --surface: #161e1c; --sunken: #1c2624; --fg: #e3ebe9; --muted: #9aaba7;
+  --line: #2c3a37; --accent: #5cc7b8; --accent-soft: #173a35; --code-bg: #1a2321;
+  --t1: #7fd69a; --t1-bg: #17331f; --t2: #e8c060; --t2-bg: #3a2f10;
+  --t3: #f2a06a; --t3-bg: #3d2414; --t4: #f28b82; --t4-bg: #3f1b18;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.shell { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 3rem; }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 0; } nav.toc { display: none; } }
+
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; max-height: 100vh; overflow-y: auto; padding-block: 2rem; font-size: 0.875rem; }
+nav.toc p { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; color: var(--muted); margin: 0 0 0.5rem; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: toc; }
+nav.toc li { counter-increment: toc; }
+nav.toc a { display: flex; gap: 0.5rem; padding: 4px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }
+nav.toc a::before { content: counter(toc); font-family: var(--font-mono); color: var(--muted); min-width: 1.4em; font-size: 0.8rem; padding-top: 1px; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--accent-soft); outline: none; }
+
+main { min-width: 0; padding-block: 2.5rem 0; }
+header.intro { padding-bottom: 2rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.eyebrow { font-family: var(--font-display); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin: 0 0 0.5rem; }
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 1rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.65rem; margin: 3.5rem 0 1rem; padding-top: 1rem; scroll-margin-top: 1rem; }
+h2 .num { font-family: var(--font-mono); font-size: 0.95rem; color: var(--accent); font-weight: 500; margin-right: 0.6rem; vertical-align: 0.2em; }
+h3 { font-size: 1.2rem; margin: 2.2rem 0 0.6rem; }
+h4 { font-size: 1rem; margin: 1.6rem 0 0.4rem; }
+p, ul, ol { max-width: 70ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.35rem; }
+a { color: var(--accent); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 62ch; }
+strong { font-weight: 600; }
+
+code { font-family: var(--font-mono); font-size: 0.88em; background: var(--code-bg); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; overflow-x: auto; margin: 0 0 1.2rem; max-width: 100%; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+pre .c { color: var(--muted); font-style: italic; }
+.file-tag { display: inline-block; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin: 0 0 0.3rem; }
+
+.table-wrap { overflow-x: auto; margin: 0 0 1.4rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.03em; background: var(--sunken); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 0.85rem; }
+td code { white-space: nowrap; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--surface); padding: 0.9rem 1.1rem; margin: 0 0 1.4rem; max-width: 72ch; border-radius: 0 8px 8px 0; }
+.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+.callout .label { font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.25rem; }
+.callout.warn { border-left-color: var(--t3); }
+.callout.warn .label { color: var(--t3); }
+
+.check { list-style: none; padding-left: 0; }
+.check li { padding-left: 1.7rem; position: relative; }
+.check li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: 1rem; height: 1rem; border: 1.5px solid var(--accent); border-radius: 3px; }
+
+.pill { display: inline-block; font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; padding: 0.1rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.t1 { color: var(--t1); background: var(--t1-bg); }
+.t2 { color: var(--t2); background: var(--t2-bg); }
+.t3 { color: var(--t3); background: var(--t3-bg); }
+.t4 { color: var(--t4); background: var(--t4-bg); }
+
+.stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
+.tech { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; min-width: 0; }
+.tech h4 { margin: 0 0 0.2rem; font-size: 1.02rem; }
+.tech .role { font-size: 0.78rem; font-family: var(--font-mono); color: var(--accent); margin: 0 0 0.5rem; }
+.tech p { font-size: 0.9rem; margin: 0 0 0.5rem; }
+.tech p:last-child { margin: 0; }
+
+.tree { font-size: 0.82rem; }
+.tree .dim { color: var(--muted); }
+.tree .new { color: var(--accent); font-weight: 500; }
+
+pre.mermaid { background: var(--surface); text-align: center; }
+
+/* Calculator */
+.calc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.2rem; margin: 0 0 1.5rem; }
+.calc-top { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
+.calc-top span { font-size: 0.85rem; color: var(--muted); margin-right: 0.2rem; }
+button { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.8rem; border-radius: 6px; border: 1px solid var(--line); background: var(--sunken); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 4.2rem 4rem; gap: 0.8rem; align-items: center; padding: 0.45rem 0; border-bottom: 1px solid var(--line); }
+.row label { font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.row input[type="range"] { width: 100%; accent-color: var(--accent); }
+.row .val { font-family: var(--font-mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.row .pts { font-family: var(--font-mono); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.row .pts.on { color: var(--fg); font-weight: 500; }
+.row.head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-family: var(--font-display); padding-top: 0; }
+@media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr) 3.6rem 3.4rem; } .row input[type="range"], .row input[type="checkbox"] { grid-column: 1 / -1; grid-row: 2; } .row.head .h-input { display: none; } }
+.result { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin-top: 1rem; padding-top: 0.5rem; }
+.result .big { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.result .lab { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-display); }
+.result .pill { font-size: 0.95rem; padding: 0.25rem 0.8rem; }
+.total-in { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
+.total-in input { width: 5.5rem; font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+#reasons { margin-top: 0.8rem; font-size: 0.88rem; color: var(--muted); }
+#reasons ol { margin: 0.3rem 0 0; }
+
+footer { margin-top: 4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+<style>
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0 0 1.4rem; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0.7rem 0.8rem; min-width: 0; }
+.step .who { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.step .who.model { color: var(--t2); }
+.step .who.code { color: var(--accent); }
+.step h4 { margin: 0.2rem 0 0.3rem; font-size: 0.98rem; }
+.step p { font-size: 0.84rem; margin: 0; color: var(--muted); }
+.step.engine { border-color: var(--accent); background: var(--accent-soft); }
+.msg { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.8rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+.msg:last-child { border-bottom: none; }
+.msg .role { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.msg .role b { color: var(--fg); font-weight: 500; }
+.msgs { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin: 0 0 1.4rem; }
+.checker { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; margin: 0 0 1.5rem; display: grid; gap: 0.8rem; }
+.checker textarea { width: 100%; min-height: 4.5rem; font: inherit; font-size: 0.92rem; padding: 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); resize: vertical; }
+.checker .controls { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; font-size: 0.88rem; }
+.checker select, .checker input[type="number"] { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.checker input[type="number"] { width: 5.5rem; }
+.verdict { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+.verdict .found { color: var(--muted); font-family: var(--font-mono); font-size: 0.82rem; }
+.final { font-size: 0.9rem; background: var(--sunken); border-radius: 6px; padding: 0.6rem 0.8rem; }
+.final b { font-family: var(--font-display); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: block; margin-bottom: 0.2rem; }
+</style>
+<style>
+.router { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; margin: 0 0 1.5rem; display: grid; gap: 0.9rem; }
+.router input[type="text"] { width: 100%; font: inherit; font-size: 0.95rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.router .controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; font-size: 0.88rem; }
+.router select { font: inherit; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem; }
+.fact { background: var(--sunken); border-radius: 6px; padding: 0.55rem 0.75rem; min-width: 0; }
+.fact b { display: block; font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.15rem; font-weight: 600; }
+.fact span { font-family: var(--font-mono); font-size: 0.86rem; overflow-wrap: anywhere; }
+.yes { color: var(--t1); } .no { color: var(--muted); }
+.arch { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; margin: 0 0 1.4rem; }
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#big-picture">The big picture</a></li>
+    <li><a href="#stack">New technology</a></li>
+    <li><a href="#repo-map">What changed</a></li>
+    <li><a href="#settings">Demo settings</a></li>
+    <li><a href="#handoff">"Talk to a person"</a></li>
+    <li><a href="#router">Try the handoff router</a></li>
+    <li><a href="#photo">The tier-2 photo</a></li>
+    <li><a href="#admin">app/admin.py</a></li>
+    <li><a href="#api">app/main.py</a></li>
+    <li><a href="#frontend">frontend/index.html</a></li>
+    <li><a href="#tests">The tests</a></li>
+    <li><a href="#live">The first live run</a></li>
+    <li><a href="#lessons">Decisions and lessons</a></li>
+    <li><a href="#verify">Cross-check it yourself</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="intro">
+  <p class="eyebrow">Lieferly · Milestone 3 walkthrough</p>
+  <h1>Lieferly Milestone 3 Guide</h1>
+  <p class="lede">The web API, the chat page, the admin review queue and the new "talk to a person" handoff: what each file does, why it's built this way, and how to check it yourself. Line numbers refer to commit <code>5ecc965</code>. The earlier guides: <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1</a> and <a href="https://claude.ai/artifact/SaC6YnfNSofmrJTPABkNNd">Milestone 2</a>.</p>
+</header>
+
+<!-- 1 -->
+<h2 id="big-picture"><span class="num">01</span>The big picture</h2>
+<p>After Milestone 2 the pipeline could only be run from a script. Milestone 3 puts it behind a web server, so a browser can use it. There are two kinds of users:</p>
+<ul>
+  <li><strong>The customer</strong> picks an order, writes a complaint and gets a reply.</li>
+  <li><strong>The admin</strong> (a support colleague) opens the review queue, reads the full case file and decides.</li>
+</ul>
+
+<div class="arch">
+  <div class="step"><div class="who code">browser</div><h4>frontend/index.html</h4><p>Chat, explanation panel, admin tab. Plain JavaScript that calls the API with <code>fetch</code>.</p></div>
+  <div class="step"><div class="who code">HTTP</div><h4>app/main.py</h4><p>FastAPI routes. Turns HTTP requests into Python calls and the results back into JSON.</p></div>
+  <div class="step engine"><div class="who code">customer side</div><h4>orchestrator.py</h4><p>The Milestone 2 pipeline, now with the handoff and the photo follow-up.</p></div>
+  <div class="step"><div class="who code">admin side</div><h4>app/admin.py</h4><p>Queue, case files, admin decisions, audit history, metrics.</p></div>
+</div>
+
+<p>The rule from the earlier milestones still holds everywhere: <strong>the model writes words, the code decides money.</strong> That now includes the admin. A colleague chooses an <em>action</em>; the euro amount for that action comes from the rules engine.</p>
+
+<!-- 2 -->
+<h2 id="stack"><span class="num">02</span>New technology</h2>
+<p>Three new packages, all in <code>requirements.txt</code>.</p>
+<div class="stack">
+  <div class="tech">
+    <h4>FastAPI</h4>
+    <p class="role">web framework · fastapi 0.165</p>
+    <p>You write normal Python functions and put a decorator on them, like <code>@app.post("/chat")</code>. FastAPI reads the type hints: a parameter of type <code>ChatIn</code> (a pydantic model) means "read the request body as JSON and check it against this model". Bad input gets an automatic <code>422</code> error before your code runs.</p>
+    <p>It also writes API docs for free: start the server and open <code>/docs</code>.</p>
+  </div>
+  <div class="tech">
+    <h4>uvicorn</h4>
+    <p class="role">server · uvicorn 0.55</p>
+    <p>FastAPI describes <em>what</em> to answer; uvicorn is the program that listens on a port (8000) and passes requests in. <code>--reload</code> restarts it when you save a file.</p>
+  </div>
+  <div class="tech">
+    <h4>httpx + TestClient</h4>
+    <p class="role">tests only · httpx 0.29</p>
+    <p>FastAPI's <code>TestClient</code> sends real HTTP requests to the app inside the test process, without starting a server. It needs <code>httpx</code> under the hood.</p>
+  </div>
+  <div class="tech">
+    <h4>fetch (browser)</h4>
+    <p class="role">built into every browser</p>
+    <p>The page calls the API with <code>fetch("/chat", {method: "POST", body: ...})</code> and reads the JSON answer. No framework and no build step: the HTML file is served as it is.</p>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2 id="repo-map"><span class="num">03</span>What changed</h2>
+<pre class="tree"><code>app/
+  <span class="new">main.py</span>              <span class="dim">NEW  FastAPI app + routes</span>
+  <span class="new">admin.py</span>             <span class="dim">NEW  queue, case files, admin actions, audit, metrics</span>
+  agents/intake.py     <span class="dim">+ wants_human, asks_for_human()</span>
+  agents/orchestrator.py <span class="dim">+ handoff routing, handle_photo()</span>
+  agents/response.py   <span class="dim">+ reply kinds HANDOFF (5) and PHOTO_RECEIVED (6), "du" in German</span>
+  models.py            <span class="dim">+ audit_log: message, routed_to_human, engine_credit_eur
+                         + review_queue: reason, resolved_at, resolved_credit_eur</span>
+  db.py                <span class="dim">+ thread-safe SQLite, schema_is_current()</span>
+  settings.py          <span class="dim">+ DEMO_NOW, DEMO_MODE</span>
+<span class="new">frontend/index.html</span>    <span class="dim">NEW  chat + explanation panel + admin tab</span>
+tests/<span class="new">test_api.py</span>      <span class="dim">NEW  15 HTTP tests</span>
+scripts/try_complaint.py <span class="dim">+ prints status and queue reason</span></code></pre>
+<div class="callout warn"><span class="label">Rebuild the database</span>
+<p>The tables have new columns, and SQLite can't add columns to an existing table through <code>create_all</code>. Run <code>python scripts/generate_data.py --seed 42</code> once. If you forget, the server refuses to start and tells you this command (<code>schema_is_current</code>, <code>app/db.py</code> line 33).</p></div>
+
+<!-- 4 -->
+<h2 id="settings"><span class="num">04</span>Demo settings (<code>app/settings.py</code>)</h2>
+<p>Two new optional lines in <code>.env</code> (see <code>.env.example</code>):</p>
+<div class="table-wrap"><table>
+<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+<tr><td><code>DEMO_NOW</code></td><td><code>2026-11-02T12:00:00+00:00</code></td><td>The time the server pretends it is. The synthetic data ends on 1 Nov 2026. With the real clock (December), the 90-day windows slowly slide away from the data and results change from day to day. Set <code>DEMO_NOW=</code> (empty) for the real clock.</td></tr>
+<tr><td><code>DEMO_MODE</code></td><td><code>true</code></td><td>Whether <code>/chat</code> also returns the full case for the explanation panel. A real customer must never get this, so a deployment would set it to <code>false</code>.</td></tr>
+</table></div>
+<p><code>parse_demo_now</code> (line 61) refuses a time without a timezone, for the same reason as in Milestone 1: SQLModel stores times in UTC, and mixing "naive" and "aware" datetimes crashes comparisons.</p>
+
+<!-- 5 -->
+<h2 id="handoff"><span class="num">05</span>"Talk to a person"</h2>
+<p>Before this milestone, "human please" was treated as a complaint with category <code>other</code>. A loyal customer would get an automatic credit they never asked for, and their one complaint for that order was used up. Now:</p>
+
+<h3>Step 1: detect it (two ways)</h3>
+<p><code>asks_for_human</code> (<code>intake.py</code> line 85) checks the message against <code>HANDOFF_PHRASES</code> (line 60), for example "human", "real person", "manager", "Mitarbeiter", "mit einem Menschen". It uses the same "start of a word" matching as the category keywords. In live mode the model also returns a <code>wants_human</code> flag. The orchestrator combines both with <code>or</code> (<code>orchestrator.py</code> line 107):</p>
+<pre><code>handoff = intake.value.wants_human or asks_for_human(req.message)  <span class="c"># code check OR model</span></code></pre>
+<p>Why both? If the model misses the request, the code still catches it. If the customer phrases it in a way the keywords miss ("get someone who can actually help"), the model can still catch it. A false match is cheap: the case simply goes to a colleague.</p>
+<div class="callout"><span class="label">Why plain "Mensch" is not on the list</span>
+<p>In German, "Mensch!" is also an exclamation ("Mensch, das war kalt!"). Only phrases like "einen Menschen" or "mit einem Menschen" count. One test checks exactly this.</p></div>
+
+<h3>Step 2: still run the whole pipeline</h3>
+<p>Evidence, risk and the rules engine run as usual. That's how the admin gets the same full case file as for a tier-4 case: score, reasons, evidence, history. You asked for this, and it is also useful: "engine says tier 1, no warning signs" lets the admin approve in one click.</p>
+
+<h3>Step 3: change only the routing</h3>
+<pre><code><span class="c"># orchestrator.py line 124</span>
+paid = 0.0 if handoff else decision.credit_eur</code></pre>
+<p>That's the whole money effect. A handoff can only <em>lower</em> the automatic payout (to €0), never raise it. So even if someone tricks the model into setting <code>wants_human</code>, the worst result is that a human looks at the case. Hard rule 1 still holds.</p>
+<p><code>_queue_reason</code> (line 201) labels the case for the admin:</p>
+<div class="table-wrap"><table>
+<tr><th>Customer asked for a person?</th><th>Engine tier</th><th>Queue reason</th><th>Paid now</th></tr>
+<tr><td>no</td><td><span class="pill t1">1</span> <span class="pill t2">2</span> <span class="pill t3">3</span></td><td>none (no queue row)</td><td>engine's amount</td></tr>
+<tr><td>no</td><td><span class="pill t4">4</span></td><td><code>score</code></td><td>€0</td></tr>
+<tr><td>yes</td><td>1, 2 or 3</td><td><code>customer_request</code></td><td>€0</td></tr>
+<tr><td>yes</td><td><span class="pill t4">4</span></td><td><code>customer_request+score</code></td><td>€0</td></tr>
+</table></div>
+
+<h3>Step 4: a bare request doesn't use up the order</h3>
+<p>Each order allows one complaint. If the message is <em>only</em> "human please" (intake finds nothing to classify, so the category is <code>other</code>), no complaint row is saved (<code>_save</code>, line 226). The audit row and the queue row are still written, with <code>complaint_id = None</code>. The customer can then complain about the real problem on the same order later.</p>
+<p>A second bare request on the same order while the first is still open gets the "already received" reply, so one impatient customer can't fill the queue with copies (<code>_open_queue_row</code>, line 192).</p>
+
+<!-- 6 -->
+<h2 id="router"><span class="num">06</span>Try the handoff router</h2>
+<p>This is the same decision logic as the orchestrator, in JavaScript: the same phrase list, the same category keywords as mock intake, and the same routing rules. Type a message, pick the tier the rules engine would give, and see what happens.</p>
+<div class="router">
+  <label for="msg-in" style="font-size:0.8rem;color:var(--muted)">Customer message</label>
+  <input type="text" id="msg-in" value="My food came really late, I want to speak to a real person.">
+  <div class="controls">
+    <label for="tier-sel">Engine tier
+      <select id="tier-sel">
+        <option value="1" selected>1 Auto-approve</option>
+        <option value="2">2 Verify (photo)</option>
+        <option value="3">3 Partial</option>
+        <option value="4">4 Human review</option>
+      </select>
+    </label>
+    <label for="total-in">Order total € <input type="number" id="total-in" value="23.60" min="0" step="0.5" style="width:5.5rem;font:inherit;padding:0.25rem 0.4rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)"></label>
+    <span style="color:var(--muted);font-size:0.82rem">Examples:</span>
+    <button type="button" data-msg="human please">Bare request</button>
+    <button type="button" data-msg="Mensch, das Essen war kalt!">German exclamation</button>
+    <button type="button" data-msg="Ich möchte bitte mit einem Mitarbeiter sprechen.">German request</button>
+    <button type="button" data-msg="My food arrived cold.">Plain complaint</button>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>Asks for a person</b><span id="o-handoff"></span></div>
+    <div class="fact"><b>Matched phrase</b><span id="o-phrase"></span></div>
+    <div class="fact"><b>Category (mock intake)</b><span id="o-cat"></span></div>
+    <div class="fact"><b>Status</b><span id="o-status"></span></div>
+    <div class="fact"><b>Queue reason</b><span id="o-reason"></span></div>
+    <div class="fact"><b>Engine would pay</b><span id="o-engine"></span></div>
+    <div class="fact"><b>Paid now</b><span id="o-paid"></span></div>
+    <div class="fact"><b>Complaint row saved</b><span id="o-row"></span></div>
+  </div>
+  <div class="final"><b>Customer sees (template)</b><span id="o-reply"></span></div>
+</div>
+<p>In live mode the model could also flag a request this keyword list misses. The router above only shows the code check, which is also exactly what mock mode does.</p>
+
+<!-- 7 -->
+<h2 id="photo"><span class="num">07</span>The tier-2 photo</h2>
+<p>Tier 2 means "verify": the reply asks for a photo (policy clause IV.10.2). Milestone 2 asked for it, but the customer had no way to send one. Now the page shows a <strong>Send photo</strong> button, which calls <code>POST /chat/{case_id}/photo</code> → <code>handle_photo</code> (<code>orchestrator.py</code> line 299).</p>
+<ul>
+  <li>It only accepts a case that really is tier 2, was not handed off and has a complaint row. Anything else gets a <code>404</code>.</li>
+  <li>It sets <code>photo_provided</code> on the complaint and adds a queue row with reason <code>photo_received</code>.</li>
+  <li>It <strong>doesn't pay</strong>. The spec says we don't inspect images (§2), so "a photo arrived" proves nothing to code. A colleague looks at it and approves.</li>
+  <li>Sending the photo twice doesn't queue the case twice.</li>
+</ul>
+
+<!-- 8 -->
+<h2 id="admin"><span class="num">08</span><code>app/admin.py</code>: the admin side</h2>
+
+<h3>The case file (<code>CaseFile</code>, line 31)</h3>
+<p>Everything a colleague needs on one screen, built by <code>_case_file</code> (line 77) from the audit row plus three tools from Milestone 2:</p>
+<div class="table-wrap"><table>
+<tr><th>Part</th><th>Comes from</th></tr>
+<tr><td>Customer's own words, category, score, tier, reasons, clauses, evidence, features</td><td>the <code>audit_log</code> row (saved as JSON in Milestone 2)</td></tr>
+<tr><td>What the engine would have paid</td><td><code>audit_log.engine_credit_eur</code> (new)</td></tr>
+<tr><td>Order details</td><td><code>get_order</code> (never includes the eval-only <code>problem</code> column)</td></tr>
+<tr><td>Account age, orders, spend, complaints, credits (90 days)</td><td><code>get_user_stats</code></td></tr>
+<tr><td>The last 10 earlier complaints</td><td><code>get_complaint_history</code></td></tr>
+<tr><td>What each button would pay</td><td><code>_payout</code> → the engine's <code>credit_for_tier</code></td></tr>
+</table></div>
+<p>Stats and history are taken <em>as of the moment the customer complained</em>, not as of today. The admin sees what the engine saw, which is the "no look-ahead" rule from Milestone 1 applied to people.</p>
+
+<h3>Admin decisions (<code>resolve</code>, line 121)</h3>
+<div class="table-wrap"><table>
+<tr><th>Action</th><th>Pays</th><th>Also</th></tr>
+<tr><td><code>approve</code></td><td>tier-1 amount: 30% of the order, max €10</td><td>a credit row, expires after 182 days</td></tr>
+<tr><td><code>partial</code></td><td>tier-3 amount: 10% of the order, max €10</td><td>a credit row</td></tr>
+<tr><td><code>reject</code></td><td>€0</td><td></td></tr>
+<tr><td><code>warn</code></td><td>€0</td><td><code>user_notified = True</code> (II.2.5: notice and a chance to respond). Restricts nothing.</td></tr>
+</table></div>
+<p><code>_payout</code> (line 71) is three lines long and is the reason the admin can't make a typo that pays €500: the request body (<code>Resolution</code>, line 66) has only <code>action</code> and <code>note</code>. Any other field, such as <code>"amount_eur": 500</code>, is ignored. The decision, note and amount are stored on the <code>review_queue</code> row, and a decided case can't be decided again (<code>409</code>).</p>
+
+<h3>Audit and metrics</h3>
+<p><code>audit_history</code> lists decisions newest first and joins each one with its queue outcome. <code>metrics</code> counts cases per tier, handoffs, open cases and credits (automatic and by admin). The offline evaluation numbers arrive in Milestone 4; until then <code>"eval": null</code>.</p>
+
+<!-- 9 -->
+<h2 id="api"><span class="num">09</span><code>app/main.py</code>: the HTTP layer</h2>
+<p>This file contains no decisions. Each route is a few lines that call the orchestrator or <code>admin.py</code>.</p>
+<div class="table-wrap"><table>
+<tr><th>Route</th><th>Line</th><th>Calls</th></tr>
+<tr><td><code>GET /</code></td><td class="num">113</td><td>serves <code>frontend/index.html</code></td></tr>
+<tr><td><code>GET /info</code></td><td class="num">117</td><td>mock or live, demo settings</td></tr>
+<tr><td><code>POST /chat</code></td><td class="num">127</td><td><code>handle_complaint</code></td></tr>
+<tr><td><code>POST /chat/{case_id}/photo</code></td><td class="num">150</td><td><code>handle_photo</code></td></tr>
+<tr><td><code>GET /admin/queue?status=</code></td><td class="num">158</td><td><code>admin.list_queue</code></td></tr>
+<tr><td><code>POST /admin/queue/{case_id}</code></td><td class="num">165</td><td><code>admin.resolve</code></td></tr>
+<tr><td><code>GET /admin/audit?user_id=</code></td><td class="num">174</td><td><code>admin.audit_history</code></td></tr>
+<tr><td><code>GET /metrics</code></td><td class="num">178</td><td><code>admin.metrics</code></td></tr>
+<tr><td><code>GET /demo/users</code></td><td class="num">182</td><td>3 customers per persona for the picker</td></tr>
+</table></div>
+
+<h3>Four ideas worth understanding</h3>
+<h4>1. The app factory (<code>create_app</code>, line 64)</h4>
+<p>Instead of one global app, a function builds it. The real server calls <code>create_app()</code> with no arguments; tests call <code>create_app(settings, in_memory_engine, MockLLM())</code>. Same code, different parts plugged in.</p>
+<h4>2. Lifespan (line 70)</h4>
+<p>The code inside <code>lifespan</code> runs once when the server starts, not when Python imports the file. Importing <code>app.main</code> therefore never opens the database or needs an API key. On startup it checks that the database exists and has the newest columns, then creates the LLM client.</p>
+<h4>3. Dependency injection (<code>SessionDep</code>, line 100)</h4>
+<p>A route that takes a parameter <code>session: SessionDep</code> gets a fresh database session from <code>get_session</code>, and FastAPI closes it after the request. You never open or close sessions in the routes yourself.</p>
+<h4>4. Threads and SQLite (<code>app/db.py</code> line 19)</h4>
+<p>The routes are plain <code>def</code> functions (not <code>async def</code>), so FastAPI runs them in worker threads. SQLite refuses by default to share a connection between threads, so <code>check_same_thread=False</code> turns that check off. For the in-memory test database, <code>StaticPool</code> keeps <em>one</em> shared connection. Without it each thread would open its own, empty in-memory database, and the tests would see no data at all.</p>
+
+<h3>Error codes</h3>
+<ul>
+  <li><code>422</code>: the request doesn't match the model, e.g. an empty message or an unknown admin action. FastAPI sends this on its own.</li>
+  <li><code>404</code>: unknown user, an order that isn't theirs, or a photo for a case that didn't ask for one.</li>
+  <li><code>409</code>: the case is not in the queue or was already decided.</li>
+</ul>
+
+<!-- 10 -->
+<h2 id="frontend"><span class="num">10</span><code>frontend/index.html</code></h2>
+<p>One file: CSS at the top, HTML in the middle, about 300 lines of JavaScript at the bottom. Lieferly green, no borrowed branding.</p>
+<ul>
+  <li><strong>Left panel</strong>: persona → customer → their newest 8 orders. Orders that already have a complaint are greyed out. The picker is the only place the eval-only <code>persona</code> label is read, and the page says so.</li>
+  <li><strong>Centre</strong>: the chat for the selected order. Each order keeps its own thread when you switch back and forth. Quick-message chips include a German one and "Can I talk to a human, please?". A tier-2 reply shows a <strong>Send photo</strong> button.</li>
+  <li><strong>Right panel</strong>: the explanation panel. Category and summary, the score on a bar coloured by tier band, the reasons, points per feature, the evidence numbers, all features, the cited clauses, and which agent ran as <span style="color:var(--accent)">live</span>, mock, fallback or code. A handed-off case shows a banner with what the engine <em>would</em> have paid.</li>
+  <li><strong>Admin tab</strong>: six metric tiles, the queue table (click a row to open the case file, with the four action buttons showing their euro amounts), and the audit history with a user filter.</li>
+</ul>
+<div class="callout"><span class="label">Safety detail: esc()</span>
+<p>The admin page displays text customers typed. If that text were inserted as raw HTML, a customer could write <code>&lt;img src=x onerror=…&gt;</code> and run JavaScript in the admin's browser (this attack is called XSS). Every server value goes through <code>esc()</code> or <code>textContent</code>, which display text as text.</p></div>
+
+<!-- 11 -->
+<h2 id="tests"><span class="num">11</span>The tests</h2>
+<p><strong>226 tests</strong>, up from 193, all in mock mode.</p>
+<div class="table-wrap"><table>
+<tr><th>File</th><th class="num">Tests</th><th>New in Milestone 3</th></tr>
+<tr><td><code>test_api.py</code></td><td class="num">15</td><td>every endpoint; handoff reaches the admin with the full file; approve pays the engine amount, never twice; partial, reject, warn; an extra <code>amount_eur</code> is ignored; demo mode off hides the panel; an outdated database stops startup</td></tr>
+<tr><td><code>test_orchestrator.py</code></td><td class="num">19</td><td>bare request (no complaint row, order still free, II.2.5 cited); complaint plus request keeps the engine result; German; no double queueing; model flag alone hands off; photo flow</td></tr>
+<tr><td><code>test_agents.py</code></td><td class="num">52</td><td>8 cases for <code>asks_for_human</code>, including "Mensch, das Essen war kalt!" → no</td></tr>
+<tr><td><code>test_settings_llm.py</code></td><td class="num">22</td><td><code>DEMO_NOW</code> default, empty, and without a timezone</td></tr>
+</table></div>
+<p>A typical API test reads like a user story:</p>
+<pre><code>r = chat(client, user_id, order_id, "human please").json()
+assert r["status"] == "handed_off" and "colleague" in r["reply"]
+
+queue = client.get("/admin/queue").json()
+case = next(c for c in queue if c["case_id"] == r["case_id"])
+assert case["reason"] == "customer_request"
+for key in ("score", "tier", "reasons", "evidence", "features", "order", "stats", "history"):
+    assert key in case</code></pre>
+
+<!-- 12 -->
+<h2 id="live"><span class="num">12</span>The first live run</h2>
+<p>With your API key, I ran four complaints through <code>try_complaint.py</code> in live mode (about 20 small-model calls, a tiny part of the $5). In every run, all four model steps answered <code>live</code> with no fallbacks.</p>
+<div class="table-wrap"><table>
+<tr><th>Customer</th><th>Message</th><th>Result</th></tr>
+<tr><td>honest_rare, user 1</td><td>"The delivery took forever and the food was lukewarm."</td><td>score 30.0 → <span class="pill t2">tier 2</span>: the order was 6 minutes early, so the "late" claim was contradicted. Polite photo request.</td></tr>
+<tr><td>serial_abuser, user 31</td><td>"Order was very late again! Refund please."</td><td>score 81.3 → <span class="pill t4">tier 4</span>, six reasons (100% similar text, 8th late claim in a row, …). Reply: a colleague will review.</td></tr>
+<tr><td>honest_unlucky, user 3</td><td>"Das Essen war kalt. Ich möchte bitte mit einem Mitarbeiter sprechen."</td><td>engine <span class="pill t2">tier 2</span>, but <strong>handed off</strong>: €0 paid, queue reason <code>customer_request</code>, German reply.</td></tr>
+</table></div>
+<h3>Three things the live run found (all fixed in <code>b8cb98a</code>)</h3>
+<ol>
+  <li><strong>Wrong clause.</strong> A handed-off tier-2 case still cited the photo-request clause as the decision's basis. It now cites II.2.5 (human review).</li>
+  <li><strong>Formal German.</strong> The model wrote "Ihnen" while our templates say "du". One line in the response prompt fixed it.</li>
+  <li><strong>The script hid the handoff.</strong> <code>try_complaint.py</code> now prints <code>status</code> and the queue reason.</li>
+</ol>
+<p>None of these would have shown up in mock mode, because the mock answers are our own templates. That's why one small live run per milestone is worth the few cents.</p>
+
+<!-- 13 -->
+<h2 id="lessons"><span class="num">13</span>Decisions and lessons</h2>
+<ul>
+  <li><strong>Route, don't decide.</strong> The handoff changes where a case goes, not what the engine thinks. Keeping the engine's tier and amount in the audit row means nothing is lost when a human takes over.</li>
+  <li><strong>Safe-direction flags.</strong> A flag set by a model may only make the system <em>more</em> careful (€0, a human looks). Then a wrong or manipulated flag can't cost money.</li>
+  <li><strong>Actions, not amounts.</strong> The admin form has no euro field at all. The best way to avoid wrong amounts is to make them impossible to type.</li>
+  <li><strong>Redundancy is invisible in mock mode.</strong> In mock mode, intake already uses <code>asks_for_human</code>, so the extra code check in the orchestrator changes nothing there. A dedicated test (<code>test_model_flag_alone_also_hands_off</code>) uses the fake live client to prove that each path works on its own.</li>
+  <li><strong>Known limits</strong> (written into SPEC §12): no admin login; keyword detection can miss unusual phrasing in mock mode; someone could spam "human please" across many orders (rate limits are out of scope).</li>
+</ul>
+
+<!-- 14 -->
+<h2 id="verify"><span class="num">14</span>Cross-check it yourself</h2>
+<p>From the project folder, after <code>source .venv/bin/activate</code>:</p>
+<ul class="check">
+  <li><code>pip install -r requirements.txt</code> (installs fastapi, uvicorn, httpx)</li>
+  <li><code>python scripts/generate_data.py --seed 42</code> (rebuild: new columns)</li>
+  <li><code>pytest -q</code> → 226 tests pass</li>
+  <li><code>ruff check .</code> → all checks passed</li>
+  <li><code>python scripts/try_complaint.py --message "human please"</code> → <code>status: handed_off</code>, <code>queued: customer_request (paid now: €0.00)</code></li>
+  <li><code>uvicorn app.main:app --reload</code>, then open <a href="http://localhost:8000">http://localhost:8000</a></li>
+</ul>
+
+<h3>Click through the demo</h3>
+<ol>
+  <li>Persona <code>honest_rare</code>, the first customer, an order that isn't greyed out. Click the chip "My food arrived cold." and send. Look at the explanation panel.</li>
+  <li>Pick another order and send "Can I talk to a human, please?". The reply says a colleague will get back to you, and the panel shows the banner with what the engine would have paid.</li>
+  <li>Persona <code>serial_abuser</code>, the first customer (user 31), the newest free order (#561), send "Order was very late again! Refund please." It should reach tier 4 (score 81.3).</li>
+  <li>Open the <strong>Admin</strong> tab. Both cases are in the queue with different "why here" labels. Click a row to open the case file, then click <strong>Approve</strong> on the handoff. The metric "Credits (by admin)" goes up by exactly the amount on the button.</li>
+  <li>Open <a href="http://localhost:8000/docs">http://localhost:8000/docs</a> to see FastAPI's automatic API docs, where you can call each endpoint by hand.</li>
+</ol>
+<p>The server writes to <code>data/lieferly.db</code>. To start over, run the generator again.</p>
+
+<h3>Break something on purpose</h3>
+<p>In <code>app/agents/orchestrator.py</code>, line 124, change</p>
+<pre><code>paid = 0.0 if handoff else decision.credit_eur</code></pre>
+<p>to <code>paid = decision.credit_eur</code> and run <code>pytest -q</code>. Exactly three tests fail: <code>test_admin_approve_pays_the_engine_amount</code>, <code>test_bare_human_request_goes_to_queue_without_using_up_the_order</code> and <code>test_complaint_plus_human_request_keeps_the_engine_result_for_the_admin</code>. That one line is what keeps "human please" from paying automatically. Restore it with:</p>
+<pre><code>git checkout app/agents/orchestrator.py</code></pre>
+
+<h3>Call the API from the terminal</h3>
+<p>With the server running (user 1 and order 10 are free in a fresh seed-42 database):</p>
+<pre><code>curl -s -X POST localhost:8000/chat -H 'Content-Type: application/json' \
+  -d '{"user_id": 1, "order_id": 10, "message": "human please"}'
+curl -s localhost:8000/admin/queue
+curl -s localhost:8000/metrics</code></pre>
+
+<!-- 15 -->
+<h2 id="glossary"><span class="num">15</span>Glossary</h2>
+<div class="table-wrap"><table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Endpoint / route</td><td>One URL plus method (GET, POST) that the server answers, like <code>POST /chat</code>.</td></tr>
+<tr><td>Status code</td><td>The number in every HTTP answer: 200 OK, 404 not found, 409 conflict, 422 invalid input.</td></tr>
+<tr><td>App factory</td><td>A function that builds the app, so tests can plug in their own parts.</td></tr>
+<tr><td>Lifespan</td><td>Code that runs once when the server starts and once when it stops.</td></tr>
+<tr><td>Dependency injection</td><td>FastAPI creating something a route needs (here a database session) and passing it in.</td></tr>
+<tr><td>Handoff</td><td>Passing a case from the automated pipeline to a person, because the customer asked.</td></tr>
+<tr><td>Case file</td><td>Everything about one queued case, collected for the admin.</td></tr>
+<tr><td>XSS</td><td>Cross-site scripting: getting a page to run someone else's JavaScript by sneaking HTML into displayed text.</td></tr>
+<tr><td>StaticPool</td><td>A SQLAlchemy setting that shares one database connection, needed for in-memory SQLite across threads.</td></tr>
+</table></div>
+
+<footer>Lieferly is a fictional brand; all data is synthetic. Milestone 3 · commit <code>5ecc965</code>.</footer>
+</main>
+</div>
+
+<script>
+// Same phrases and keywords as app/agents/intake.py
+const HANDOFF = ["human", "real person", "actual person", "live agent", "real agent", "support agent",
+  "speak to someone", "talk to someone", "speak to a", "talk to a", "manager", "supervisor", "operator",
+  "customer service", "mitarbeiter", "echte person", "echten person", "einem menschen", "einen menschen",
+  "echten menschen", "kundenservice", "kundendienst", "vorgesetzte"];
+const KEYWORDS = [
+  ["missing_item", ["missing", "wasn't there", "not in the", "fehlt", "nicht dabei"]],
+  ["wrong_item", ["wrong", "not what i ordered", "someone else", "falsch", "fremde", "nicht bestellt"]],
+  ["damaged", ["spill", "crushed", "leak", "soaked", "ruined", "damaged", "ausgelaufen", "zerdrückt", "kaputt", "durchnässt", "beschädigt"]],
+  ["cold", ["cold", "lukewarm", "kalt", "lauwarm"]],
+  ["late", ["late", "waited", "forever", "took ages", "spät", "gewartet", "ewig", "gedauert"]],
+];
+const GERMAN = ["ich", "habe", "und", "nicht", "das", "die", "der", "war", "mein", "bitte", "essen", "kam", "ist", "zu", "mit", "wieder"];
+const REPLY = {
+  en: { 1: a => `We're sorry about this. We've added ${a} in credit to your account, valid until 3 May 2027.`,
+        2: () => "We're sorry about this. Could you send us a photo of the order? We'll complete your complaint as soon as we have it.",
+        3: a => `We're sorry about this. As a goodwill gesture we've added ${a} in credit, valid until 3 May 2027.`,
+        4: () => "We're sorry about this. A colleague will review your case within 24 hours and get back to you.",
+        5: () => "Of course. I've passed your request to a colleague, who will get back to you within 24 hours." },
+  de: { 1: a => `Das tut uns leid. Wir haben dir ${a} Guthaben gutgeschrieben, gültig bis 03.05.2027.`,
+        2: () => "Das tut uns leid. Kannst du uns bitte ein Foto der Bestellung schicken? Dann schließen wir deine Reklamation ab.",
+        3: a => `Das tut uns leid. Als Geste des guten Willens schreiben wir dir ${a} Guthaben gut, gültig bis 03.05.2027.`,
+        4: () => "Das tut uns leid. Eine Kollegin oder ein Kollege prüft deinen Fall innerhalb von 24 Stunden und meldet sich bei dir.",
+        5: () => "Natürlich. Ich habe deine Anfrage an eine Kollegin oder einen Kollegen weitergegeben, die oder der sich innerhalb von 24 Stunden bei dir meldet." },
+};
+const $ = id => document.getElementById(id);
+// "start of a word" like Python's \b + keyword. \b in JS doesn't know umlauts, so check the character before by hand.
+const isWordChar = c => /[\p{L}\p{N}_]/u.test(c);
+function hasWord(text, kw) {
+  let i = text.indexOf(kw);
+  while (i !== -1) {
+    const startOk = i === 0 || !isWordChar(text[i - 1]);
+    const firstIsWord = isWordChar(kw[0]);
+    if (!firstIsWord || startOk) return true;
+    i = text.indexOf(kw, i + 1);
+  }
+  return false;
+}
+function language(text) {
+  if (/[äöüß]/.test(text)) return "de";
+  const words = new Set(text.match(/[a-z]+/g) || []);
+  return GERMAN.filter(w => words.has(w)).length >= 2 ? "de" : "en";
+}
+function money(n, lang) { return lang === "de" ? n.toFixed(2).replace(".", ",") + " €" : "€" + n.toFixed(2); }
+function credit(tier, total) {
+  const pct = { 1: 0.3, 3: 0.1 }[tier] || 0;
+  return Math.round(Math.min(total * pct, 10) * 100) / 100;
+}
+function update() {
+  const text = $("msg-in").value.toLowerCase();
+  const tier = +$("tier-sel").value;
+  const total = parseFloat($("total-in").value) || 0;
+  const phrase = HANDOFF.find(p => hasWord(text, p));
+  const handoff = Boolean(phrase);
+  const found = KEYWORDS.find(([, words]) => words.some(w => hasWord(text, w)));
+  const category = found ? found[0] : "other";
+  const lang = language(text);
+  const engine = credit(tier, total);
+  const paid = handoff ? 0 : engine;
+  const reason = handoff ? (tier === 4 ? "customer_request+score" : "customer_request") : (tier === 4 ? "score" : "none");
+  const bare = handoff && category === "other";
+  $("o-handoff").innerHTML = handoff ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
+  $("o-phrase").textContent = phrase ? `"${phrase}"` : "none";
+  $("o-cat").textContent = `${category} (${lang})`;
+  $("o-status").textContent = handoff ? "handed_off" : "decided";
+  $("o-reason").textContent = reason;
+  $("o-engine").textContent = money(engine, "en");
+  $("o-paid").textContent = money(paid, "en");
+  $("o-row").textContent = bare ? "no (order stays free)" : "yes";
+  const kind = handoff ? 5 : tier;
+  $("o-reply").textContent = REPLY[lang][kind](money(paid, lang));
+}
+["msg-in", "tier-sel", "total-in"].forEach(id => $(id).addEventListener("input", update));
+document.querySelectorAll("[data-msg]").forEach(b => b.addEventListener("click", () => { $("msg-in").value = b.dataset.msg; update(); }));
+update();
+</script>
