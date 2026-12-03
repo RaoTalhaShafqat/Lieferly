@@ -5,8 +5,11 @@ faker>=30.0
 pyyaml>=6.0
 anthropic>=2.15  # official Claude SDK; only imported when LLM_MODE=live
 scikit-learn>=1.5
+fastapi>=0.115  # web API (Milestone 3)
+uvicorn>=0.30   # runs the FastAPI app
 
 # Dev
 pytest>=8.0
 pytest-cov>=5.0
 ruff>=0.6
+httpx>=0.27     # needed by FastAPI's TestClient in tests

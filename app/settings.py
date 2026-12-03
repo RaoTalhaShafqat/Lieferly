@@ -9,9 +9,13 @@ dependency. Real environment variables always win over `.env` values.
 
 import os
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 DEFAULT_ENV_FILE = Path(".env")
+# The synthetic data ends on 1 Nov 2026, so the demo pretends it is the next day.
+# Set DEMO_NOW= (empty) in .env to use the real clock instead.
+DEFAULT_DEMO_NOW = "2026-11-02T12:00:00+00:00"
 
 
 def parse_env_line(line: str) -> tuple[str, str] | None:
@@ -48,6 +52,21 @@ class Settings:
     model_large: str  # reserved for tasks that need more reasoning (none yet)
     db_path: str
     has_api_key: bool  # never the key itself
+    # Web demo: a fixed clock (None = real clock) and whether /chat returns
+    # the explainability data. Both default to the demo-friendly choice.
+    demo_now: datetime | None = None
+    demo_mode: bool = True
+
+
+def parse_demo_now(raw: str) -> datetime | None:
+    """'' means the real clock; otherwise an ISO time that must include a timezone."""
+    raw = raw.strip()
+    if not raw:
+        return None
+    value = datetime.fromisoformat(raw)
+    if value.tzinfo is None:
+        raise ValueError(f"DEMO_NOW needs a timezone, e.g. +00:00 (got {raw!r})")
+    return value
 
 
 def get_settings(env_file: Path = DEFAULT_ENV_FILE) -> Settings:
@@ -61,4 +80,6 @@ def get_settings(env_file: Path = DEFAULT_ENV_FILE) -> Settings:
         model_large=os.getenv("MODEL_LARGE", "claude-opus-5-5"),
         db_path=os.getenv("DB_PATH", "data/lieferly.db"),
         has_api_key=bool(os.getenv("ANTHROPIC_API_KEY")),
+        demo_now=parse_demo_now(os.getenv("DEMO_NOW", DEFAULT_DEMO_NOW)),
+        demo_mode=os.getenv("DEMO_MODE", "true").strip().lower() in ("1", "true", "yes"),
     )

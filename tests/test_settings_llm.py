@@ -6,7 +6,7 @@ import pytest
 from pydantic import BaseModel
 
 from app.llm import Answer, LiveLLM, MockLLM, Tool, ToolRun, get_llm
-from app.settings import Settings, get_settings, load_dotenv, parse_env_line
+from app.settings import Settings, get_settings, load_dotenv, parse_demo_now, parse_env_line
 from tests.fakes import FakeClient, message, parsed, text_block, tool_use_block
 
 SETTINGS = Settings(
@@ -65,6 +65,25 @@ def test_get_settings_defaults_and_validation(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_MODE", "turbo")
     with pytest.raises(ValueError):
         get_settings(tmp_path / "missing.env")
+
+
+def test_demo_settings(tmp_path, monkeypatch):
+    for var in ("DEMO_NOW", "DEMO_MODE"):
+        monkeypatch.delenv(var, raising=False)
+    s = get_settings(tmp_path / "missing.env")
+    assert s.demo_now is not None and s.demo_now.isoformat() == "2026-11-02T12:00:00+00:00"
+    assert s.demo_mode is True
+
+    monkeypatch.setenv("DEMO_NOW", "")  # empty = real clock
+    monkeypatch.setenv("DEMO_MODE", "false")
+    s = get_settings(tmp_path / "missing.env")
+    assert s.demo_now is None and s.demo_mode is False
+
+
+def test_parse_demo_now_requires_a_timezone():
+    assert parse_demo_now("  ") is None
+    with pytest.raises(ValueError):
+        parse_demo_now("2026-11-02T12:00:00")
 
 
 def test_get_llm(monkeypatch):
