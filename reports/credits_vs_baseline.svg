@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" font-family="system-ui, sans-serif" font-size="12">
+<rect width="640" height="300" fill="#ffffff"/>
+<text x="60" y="22" font-size="14" font-weight="600" fill="#1d1d1b">Credits: always-30% baseline vs this system (€)</text>
+<line x1="60" x2="620" y1="250.0" y2="250.0" stroke="#e3e1db"/>
+<text x="54" y="254.0" text-anchor="end" fill="#6b6a66">0</text>
+<line x1="60" x2="620" y1="180.0" y2="180.0" stroke="#e3e1db"/>
+<text x="54" y="184.0" text-anchor="end" fill="#6b6a66">1000</text>
+<line x1="60" x2="620" y1="110.0" y2="110.0" stroke="#e3e1db"/>
+<text x="54" y="114.0" text-anchor="end" fill="#6b6a66">2000</text>
+<line x1="60" x2="620" y1="40.0" y2="40.0" stroke="#e3e1db"/>
+<text x="54" y="44.0" text-anchor="end" fill="#6b6a66">3000</text>
+<rect x="76.8" y="61.6" width="38.1" height="188.4" fill="#b9b6ad"/>
+<rect x="117.1" y="90.4" width="38.1" height="159.6" fill="#1f7a5a"/>
+<text x="116.0" y="266" text-anchor="middle" fill="#1d1d1b">honest_rare</text>
+<rect x="188.8" y="105.0" width="38.1" height="145.0" fill="#b9b6ad"/>
+<rect x="229.1" y="110.8" width="38.1" height="139.2" fill="#1f7a5a"/>
+<text x="228.0" y="266" text-anchor="middle" fill="#1d1d1b">honest_unlucky</text>
+<rect x="300.8" y="116.0" width="38.1" height="134.0" fill="#b9b6ad"/>
+<rect x="341.1" y="203.5" width="38.1" height="46.5" fill="#1f7a5a"/>
+<text x="340.0" y="266" text-anchor="middle" fill="#1d1d1b">opportunist</text>
+<rect x="412.8" y="106.8" width="38.1" height="143.2" fill="#b9b6ad"/>
+<rect x="453.1" y="238.7" width="38.1" height="11.3" fill="#1f7a5a"/>
+<text x="452.0" y="266" text-anchor="middle" fill="#1d1d1b">serial_abuser</text>
+<rect x="524.8" y="228.8" width="38.1" height="21.2" fill="#b9b6ad"/>
+<rect x="565.1" y="246.5" width="38.1" height="3.5" fill="#1f7a5a"/>
+<text x="564.0" y="266" text-anchor="middle" fill="#1d1d1b">ring</text>
+<rect x="60" y="278" width="12" height="12" fill="#b9b6ad"/>
+<text x="76" y="288" fill="#1d1d1b">baseline (always 30%)</text>
+<rect x="240" y="278" width="12" height="12" fill="#1f7a5a"/>
+<text x="256" y="288" fill="#1d1d1b">paid by this system</text>
+</svg>

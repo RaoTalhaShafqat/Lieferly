@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" font-family="system-ui, sans-serif" font-size="12">
+<rect width="640" height="280" fill="#ffffff"/>
+<text x="130" y="22" font-size="14" font-weight="600" fill="#1d1d1b">Where each persona's complaints end up</text>
+<text x="122" y="57" text-anchor="end" fill="#1d1d1b">honest_rare</text>
+<rect x="130.0" y="40" width="409.2" height="24" fill="#2f8f5b"/>
+<text x="334.6" y="56" text-anchor="middle" fill="#ffffff">85%</text>
+<rect x="539.2" y="40" width="69.4" height="24" fill="#d4a017"/>
+<text x="573.9" y="56" text-anchor="middle" fill="#ffffff">14%</text>
+<rect x="608.6" y="40" width="1.4" height="24" fill="#d0621b"/>
+<text x="122" y="95" text-anchor="end" fill="#1d1d1b">honest_unlucky</text>
+<rect x="130.0" y="78" width="459.7" height="24" fill="#2f8f5b"/>
+<text x="359.8" y="94" text-anchor="middle" fill="#ffffff">96%</text>
+<rect x="589.7" y="78" width="20.3" height="24" fill="#d4a017"/>
+<text x="122" y="133" text-anchor="end" fill="#1d1d1b">opportunist</text>
+<rect x="130.0" y="116" width="134.9" height="24" fill="#2f8f5b"/>
+<text x="197.4" y="132" text-anchor="middle" fill="#ffffff">28%</text>
+<rect x="264.9" y="116" width="188.4" height="24" fill="#d4a017"/>
+<text x="359.1" y="132" text-anchor="middle" fill="#ffffff">39%</text>
+<rect x="453.3" y="116" width="97.2" height="24" fill="#d0621b"/>
+<text x="501.9" y="132" text-anchor="middle" fill="#ffffff">20%</text>
+<rect x="550.5" y="116" width="59.5" height="24" fill="#b8323a"/>
+<text x="580.3" y="132" text-anchor="middle" fill="#ffffff">12%</text>
+<text x="122" y="171" text-anchor="end" fill="#1d1d1b">serial_abuser</text>
+<rect x="130.0" y="154" width="25.7" height="24" fill="#2f8f5b"/>
+<rect x="155.7" y="154" width="73.6" height="24" fill="#d4a017"/>
+<text x="192.5" y="170" text-anchor="middle" fill="#ffffff">15%</text>
+<rect x="229.3" y="154" width="27.6" height="24" fill="#d0621b"/>
+<rect x="256.9" y="154" width="353.1" height="24" fill="#b8323a"/>
+<text x="433.5" y="170" text-anchor="middle" fill="#ffffff">74%</text>
+<text x="122" y="209" text-anchor="end" fill="#1d1d1b">ring</text>
+<rect x="130.0" y="192" width="50.5" height="24" fill="#2f8f5b"/>
+<text x="155.3" y="208" text-anchor="middle" fill="#ffffff">11%</text>
+<rect x="180.5" y="192" width="101.0" height="24" fill="#d4a017"/>
+<text x="231.1" y="208" text-anchor="middle" fill="#ffffff">21%</text>
+<rect x="281.6" y="192" width="101.0" height="24" fill="#d0621b"/>
+<text x="332.1" y="208" text-anchor="middle" fill="#ffffff">21%</text>
+<rect x="382.6" y="192" width="227.4" height="24" fill="#b8323a"/>
+<text x="496.3" y="208" text-anchor="middle" fill="#ffffff">47%</text>
+<rect x="130" y="248" width="12" height="12" fill="#2f8f5b"/>
+<text x="146" y="258" fill="#1d1d1b">tier 1 auto</text>
+<rect x="230" y="248" width="12" height="12" fill="#d4a017"/>
+<text x="246" y="258" fill="#1d1d1b">tier 2 photo</text>
+<rect x="330" y="248" width="12" height="12" fill="#d0621b"/>
+<text x="346" y="258" fill="#1d1d1b">tier 3 partial</text>
+<rect x="430" y="248" width="12" height="12" fill="#b8323a"/>
+<text x="446" y="258" fill="#1d1d1b">tier 4 human</text>
+<rect x="530" y="248" width="12" height="12" fill="#8a8f98"/>
+<text x="546" y="258" fill="#1d1d1b">asked for details</text>
+</svg>

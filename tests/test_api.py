@@ -210,3 +210,12 @@ def test_startup_refuses_an_outdated_database(tmp_path):
     ):
         pass
     engine.dispose()
+
+
+def test_metrics_include_the_offline_eval(client, tmp_path):
+    from app.admin import eval_summary
+
+    assert eval_summary(tmp_path / "missing.json") is None
+    m = client.get("/metrics").json()
+    if m["eval"] is not None:  # present once scripts/evaluate.py has been run
+        assert {"precision", "recall", "fpr_honest_complaints", "money"} <= m["eval"].keys()

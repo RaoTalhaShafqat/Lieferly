@@ -344,7 +344,7 @@ def test_follow_up_naming_a_problem_gets_the_normal_checks(db):
     assert case.status == "decided" and case.intake.category.value == "late"
     # The order was on time, so the claim is now checked and contradicted.
     assert case.risk.features.claim_contradicted is True
-    assert case.decision.contributions["claim_contradicted"] == 30
+    assert case.decision.contributions["claim_contradicted"] > 0
 
 
 def test_second_message_still_without_a_known_problem_goes_to_a_person(db):

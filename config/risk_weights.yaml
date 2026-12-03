@@ -10,7 +10,7 @@
 
 features:
   claim_contradicted:                     # cold/late claim, but data says on time, quick pickup, no detour
-    weight: 30
+    weight: 40                            # was 30; raised in Milestone 4 (reports/tuning.md)
     start: 0
     full: 1
   same_category_streak:                   # includes this claim: 1 = first time
@@ -30,7 +30,7 @@ features:
     start: 1
     full: 4
   complaint_rate:                         # complaints / orders over 90 days
-    weight: 10
+    weight: 20                            # was 10; raised in Milestone 4 (reports/tuning.md)
     start: 0.15
     full: 0.5
   credit_to_spend_ratio:                  # credits / spend over 90 days

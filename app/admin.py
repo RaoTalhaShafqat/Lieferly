@@ -10,6 +10,7 @@ can respond. Nothing in this file blocks or restricts an account.
 
 import json
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -22,6 +23,9 @@ from app.tools import history
 from app.tools.orders import OrderInfo, get_order
 
 Action = Literal["approve", "partial", "reject", "warn"]
+
+# Written by scripts/evaluate.py; /metrics shows its headline numbers if present.
+EVAL_SUMMARY = Path(__file__).resolve().parents[1] / "reports" / "eval.json"
 
 
 class AdminError(ValueError):
@@ -208,6 +212,15 @@ def audit_history(
     return entries
 
 
+def eval_summary(path: Path = EVAL_SUMMARY) -> dict[str, Any] | None:
+    """Headline numbers of the offline evaluation, or None if it hasn't been run."""
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    keys = ("complaints", "precision", "recall", "fpr_honest_complaints", "honest_auto_approved")
+    return {**{k: data[k] for k in keys}, "money": data["money"]}
+
+
 def metrics(session: Session) -> dict[str, Any]:
     """Live counts from the chat decisions (Milestone 4 adds the offline eval)."""
     by_tier = dict(session.exec(select(AuditLog.tier, func.count()).group_by(AuditLog.tier)).all())
@@ -228,5 +241,5 @@ def metrics(session: Session) -> dict[str, Any]:
         "open_review_cases": open_cases,
         "credits_auto_eur": round(auto, 2),
         "credits_by_admin_eur": round(by_admin, 2),
-        "eval": None,  # filled by scripts/evaluate.py in Milestone 4
+        "eval": eval_summary(),  # from reports/eval.json (scripts/evaluate.py)
     }

@@ -108,7 +108,8 @@ def test_serial_pattern_goes_to_human_review(on_time_evidence):
 def test_contradicted_claim_alone_asks_for_photo(clean_features, on_time_evidence):
     f = clean_features.model_copy(update={"claim_contradicted": True})
     d = decide(f, on_time_evidence, "cold", 20.0, NOW)
-    assert d.score == 30
+    # One objective signal on its own means "verify", never "human review".
+    assert d.score == CFG.features["claim_contradicted"].weight
     assert d.tier == 2
     assert d.credit_eur == 0
 
