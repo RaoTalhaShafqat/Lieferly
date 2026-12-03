@@ -1,0 +1,531 @@
+<!doctype html>
+<!--
+  Lieferly support demo: one page, plain JavaScript, no build step.
+  It only talks to the FastAPI endpoints in app/main.py:
+    GET /info, GET /demo/users, POST /chat, POST /chat/{id}/photo,
+    GET /admin/queue, POST /admin/queue/{id}, GET /admin/audit, GET /metrics
+  Every piece of server text is inserted with textContent or esc(), never as
+  raw HTML, so a customer message can't inject markup into the admin page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lieferly Support (demo)</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1db;
+    --brand: #1f7a5a; --brand-soft: #e3f1ea;
+    --t1: #2f8f5b; --t2: #c9930a; --t3: #d0621b; --t4: #b8323a;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 20px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 700; font-size: 18px; color: var(--brand); letter-spacing: -0.3px; }
+  .logo span { color: var(--ink); font-weight: 500; }
+  nav button { border: 0; background: none; padding: 6px 12px; border-radius: 8px;
+               font: inherit; cursor: pointer; color: var(--muted); }
+  nav button.on { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .spacer { flex: 1; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line);
+           color: var(--muted); }
+  .badge.live { border-color: var(--brand); color: var(--brand); }
+  label.toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+
+  main { padding: 16px 20px; }
+  .grid { display: grid; grid-template-columns: 270px minmax(320px, 1fr) 380px; gap: 16px;
+          height: calc(100vh - 90px); }
+  .grid.nodemo { grid-template-columns: 270px 1fr; }
+  .grid.nodemo #explain { display: none; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 14px; overflow: auto; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted);
+       margin: 0 0 10px; font-weight: 600; }
+  h3 { font-size: 13px; margin: 16px 0 6px; color: var(--muted); font-weight: 600; }
+  select, input[type=text], textarea { width: 100%; font: inherit; padding: 7px 9px;
+          border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .item { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px;
+          padding: 7px 9px; cursor: pointer; font: inherit; }
+  .item:hover { border-color: var(--brand); }
+  .item.on { border-color: var(--brand); background: var(--brand-soft); }
+  .item small { color: var(--muted); display: block; }
+  .item.done { opacity: 0.55; }
+
+  /* chat */
+  #chat { display: flex; flex-direction: column; padding: 0; }
+  #chat .head { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  #messages { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 78%; padding: 9px 12px; border-radius: 14px; white-space: pre-wrap; }
+  .msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #efeee9; border-bottom-left-radius: 4px; }
+  .msg.sys { align-self: center; color: var(--muted); font-size: 12px; background: none; }
+  .composer { border-top: 1px solid var(--line); padding: 10px 14px; display: flex;
+              flex-direction: column; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 10px;
+          font: inherit; font-size: 12px; cursor: pointer; }
+  .chip:hover { border-color: var(--brand); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button.primary { background: var(--brand); color: #fff; border: 0; border-radius: 8px;
+                   padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.primary:disabled { opacity: 0.5; cursor: default; }
+  button.ghost { background: #fff; border: 1px solid var(--line); border-radius: 8px;
+                 padding: 6px 12px; font: inherit; cursor: pointer; }
+
+  /* explainability */
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-family: var(--mono); font-size: 12px; }
+  .scorebar { position: relative; height: 14px; border-radius: 7px; margin: 6px 0 2px;
+              background: linear-gradient(90deg, var(--t1) 0 30%, var(--t2) 30% 55%,
+                                          var(--t3) 55% 75%, var(--t4) 75% 100%); opacity: 0.9; }
+  .scorebar i { position: absolute; top: -4px; width: 3px; height: 22px; background: var(--ink);
+                border-radius: 2px; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .tier { display: inline-block; padding: 2px 8px; border-radius: 6px; color: #fff; font-weight: 600;
+          font-size: 12px; }
+  .bars div { display: grid; grid-template-columns: 150px 1fr 38px; gap: 6px; align-items: center;
+              font-size: 12px; margin: 2px 0; }
+  .bars span.b { height: 8px; background: var(--brand); border-radius: 4px; }
+  .bars .zero { color: var(--muted); }
+  ul.plain { margin: 0; padding-left: 18px; }
+  .trace { font-family: var(--mono); font-size: 12px; }
+  .src-live { color: var(--brand); } .src-fallback { color: var(--t3); } .src-mock, .src-code { color: var(--muted); }
+  .empty { color: var(--muted); font-style: italic; }
+  .banner { padding: 8px 10px; border-radius: 8px; background: #fff4e5; border: 1px solid #f1d3a8;
+            font-size: 13px; margin-bottom: 10px; }
+
+  /* admin */
+  .metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px; }
+  .metric { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+            padding: 10px 12px; }
+  .metric b { display: block; font-size: 20px; }
+  .metric small { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px;
+       border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.case { cursor: pointer; } tr.case:hover td { background: #faf9f6; }
+  .reason { font-size: 12px; padding: 1px 7px; border-radius: 99px; background: #efeee9; white-space: nowrap; }
+  .reason.customer_request, .reason.customer_request\+score { background: #e6eefc; color: #2a4f9e; }
+  .reason.score { background: #fbe9ea; color: var(--t4); }
+  .reason.photo_received { background: #fdf3dc; color: #8a6400; }
+  .file { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; padding: 6px 4px 14px; }
+  .file blockquote { margin: 0; padding: 8px 10px; background: #f3f2ee; border-radius: 8px; white-space: pre-wrap; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .actions input { flex: 1; min-width: 160px; }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Lieferly <span>Support</span></div>
+  <nav>
+    <button id="tab-chat" class="on">Customer chat</button>
+    <button id="tab-admin">Admin</button>
+  </nav>
+  <div class="spacer"></div>
+  <span id="mode" class="badge">…</span>
+  <label class="toggle"><input type="checkbox" id="demo-toggle" checked> Explainability panel</label>
+</header>
+
+<main>
+  <!-- ======================= customer chat ======================= -->
+  <section id="view-chat" class="grid">
+    <aside class="card">
+      <h2>Demo customer</h2>
+      <select id="persona"></select>
+      <div id="users" class="list"></div>
+      <h3>Orders (newest first)</h3>
+      <div id="orders" class="list"><span class="empty">Pick a customer</span></div>
+      <p class="muted" style="font-size:12px;margin-top:14px">
+        Personas are synthetic test groups. Only this demo picker reads them; the
+        decision pipeline never does.
+      </p>
+    </aside>
+
+    <section id="chat" class="card">
+      <div class="head"><b id="chat-title">No order selected</b><br>
+        <small class="muted" id="chat-sub">Choose a customer and an order on the left.</small></div>
+      <div id="messages"></div>
+      <div class="composer">
+        <div class="chips" id="chips"></div>
+        <textarea id="text" rows="2" placeholder="Describe the problem with your order…"></textarea>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="photo"> photo attached</label>
+          <div class="spacer"></div>
+          <button id="send" class="primary" disabled>Send</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="explain" class="card">
+      <h2>Explainability</h2>
+      <div id="explain-body"><p class="empty">Send a complaint to see how it was decided.</p></div>
+    </aside>
+  </section>
+
+  <!-- ======================= admin ======================= -->
+  <section id="view-admin" class="hidden">
+    <div class="metrics" id="metrics"></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <h2 style="margin:0">Review queue</h2>
+        <div class="spacer"></div>
+        <select id="queue-filter" style="width:auto">
+          <option value="open">Open</option><option value="all">All</option>
+          <option value="approve">Approved</option><option value="partial">Partial</option>
+          <option value="reject">Rejected</option><option value="warn">Warned</option>
+        </select>
+        <button class="ghost" id="refresh">Refresh</button>
+      </div>
+      <table>
+        <thead><tr><th>Case</th><th>When</th><th>Customer</th><th>Why here</th><th>Category</th>
+          <th>Score</th><th>Engine tier</th><th>Engine would pay</th><th>Status</th></tr></thead>
+        <tbody id="queue"></tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="row"><h2 style="margin:0">Audit history</h2><div class="spacer"></div>
+        <input type="text" id="audit-user" placeholder="user id (empty = all)" style="width:180px">
+        <button class="ghost" id="audit-go">Show</button></div>
+      <table style="margin-top:8px">
+        <thead><tr><th>Case</th><th>When</th><th>User</th><th>Order</th><th>Category</th><th>Score</th>
+          <th>Tier</th><th>Paid</th><th>Queue</th><th>Mode</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---------- small helpers ----------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const eur = (n) => "€" + Number(n || 0).toFixed(2);
+const when = (iso) => iso ? new Date(iso).toLocaleString("en-GB",
+  { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+const TIER_COLOR = { 1: "var(--t1)", 2: "var(--t2)", 3: "var(--t3)", 4: "var(--t4)" };
+const TIER_NAME = { 1: "auto-approve", 2: "verify (photo)", 3: "partial", 4: "human review" };
+const REASON_LABEL = {
+  score: "high score", customer_request: "asked for a person",
+  "customer_request+score": "asked for a person + high score", photo_received: "photo received",
+};
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" }, ...options,
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : res.statusText);
+  return body;
+}
+
+// ---------- state ----------
+let users = [];            // from /demo/users
+let user = null, order = null;
+const threads = {};        // order_id -> [{who, text}], so switching orders keeps each chat
+const lastCase = {};       // order_id -> last /chat response (for the panel + photo button)
+
+// ---------- tabs + header ----------
+function showTab(name) {
+  $("view-chat").classList.toggle("hidden", name !== "chat");
+  $("view-admin").classList.toggle("hidden", name !== "admin");
+  $("tab-chat").classList.toggle("on", name === "chat");
+  $("tab-admin").classList.toggle("on", name === "admin");
+  if (name === "admin") loadAdmin();
+}
+$("tab-chat").onclick = () => showTab("chat");
+$("tab-admin").onclick = () => showTab("admin");
+$("demo-toggle").onchange = (e) => $("view-chat").classList.toggle("nodemo", !e.target.checked);
+
+async function loadInfo() {
+  const info = await api("/info");
+  $("mode").textContent = info.llm_mode === "live" ? "live model" : "mock mode";
+  $("mode").classList.toggle("live", info.llm_mode === "live");
+  if (!info.demo_mode) {
+    $("demo-toggle").checked = false; $("demo-toggle").disabled = true;
+    $("view-chat").classList.add("nodemo");
+  }
+}
+
+// ---------- customer + order picker ----------
+async function loadUsers() {
+  users = await api("/demo/users");
+  const personas = [...new Set(users.map((u) => u.persona))];
+  $("persona").innerHTML = personas.map((p) => `<option>${esc(p)}</option>`).join("");
+  $("persona").onchange = renderUsers;
+  renderUsers();
+}
+
+async function refreshUsers() {
+  users = await api("/demo/users");
+  user = users.find((u) => u.user_id === user.user_id) || user;
+  order = user.orders.find((o) => o.order_id === order.order_id) || order;
+}
+
+function renderUsers() {
+  const list = users.filter((u) => u.persona === $("persona").value);
+  $("users").innerHTML = "";
+  for (const u of list) {
+    const b = document.createElement("button");
+    b.className = "item" + (user && user.user_id === u.user_id ? " on" : "");
+    b.innerHTML = `${esc(u.name)}<small>user ${u.user_id} · ${u.language.toUpperCase()}</small>`;
+    b.onclick = () => { user = u; order = null; renderUsers(); renderOrders(); renderChat(); };
+    $("users").appendChild(b);
+  }
+}
+
+function renderOrders() {
+  $("orders").innerHTML = "";
+  for (const o of user.orders) {
+    const b = document.createElement("button");
+    b.className = "item" + (order && order.order_id === o.order_id ? " on" : "")
+      + (o.has_complaint ? " done" : "");
+    b.innerHTML = `#${o.order_id} · ${esc(o.restaurant)} · ${eur(o.total_eur)}`
+      + `<small>${when(o.placed_at)}${o.has_complaint ? " · already complained" : ""}</small>`;
+    b.onclick = () => { order = o; renderOrders(); renderChat(); };
+    $("orders").appendChild(b);
+  }
+}
+
+// ---------- chat ----------
+const CHIPS = ["My food arrived cold.", "The delivery was very late.", "An item was missing.",
+  "Das Essen war kalt.", "Can I talk to a human, please?"];
+$("chips").innerHTML = CHIPS.map((c) => `<button class="chip">${esc(c)}</button>`).join("");
+$("chips").onclick = (e) => { if (e.target.matches(".chip")) { $("text").value = e.target.textContent; $("text").focus(); } };
+
+function renderChat() {
+  $("send").disabled = !order;
+  if (!order) {
+    $("chat-title").textContent = "No order selected";
+    $("chat-sub").textContent = "Choose a customer and an order on the left.";
+    $("messages").innerHTML = ""; renderExplain(null); return;
+  }
+  $("chat-title").textContent = `Order #${order.order_id} · ${order.restaurant}`;
+  $("chat-sub").textContent = `${user.name} · ordered ${when(order.placed_at)} · ${eur(order.total_eur)}`;
+  const thread = threads[order.order_id] || [];
+  $("messages").innerHTML = "";
+  for (const m of thread) {
+    const div = document.createElement("div");
+    div.className = "msg " + m.who;
+    div.textContent = m.text;
+    $("messages").appendChild(div);
+  }
+  const last = lastCase[order.order_id];
+  // Tier 2 asked for a photo: offer to "send" one (we only record that it arrived).
+  if (last && last.status === "decided" && last.tier === 2 && !last.photoSent) {
+    const b = document.createElement("button");
+    b.className = "ghost"; b.style.alignSelf = "flex-start";
+    b.textContent = "📷 Send photo";
+    b.onclick = () => sendPhoto(last);
+    $("messages").appendChild(b);
+  }
+  $("messages").scrollTop = $("messages").scrollHeight;
+  renderExplain(last);
+}
+
+function say(who, text) {
+  (threads[order.order_id] ||= []).push({ who, text });
+}
+
+async function send() {
+  const text = $("text").value.trim();
+  if (!text || !order) return;
+  const current = order;
+  say("me", text); $("text").value = ""; $("send").disabled = true; renderChat();
+  try {
+    const r = await api("/chat", { method: "POST", body: JSON.stringify({
+      user_id: user.user_id, order_id: current.order_id, message: text, photo: $("photo").checked }) });
+    lastCase[current.order_id] = r;
+    say("bot", r.reply);
+    await refreshUsers();  // the order list shows which orders now have a complaint
+  } catch (err) {
+    say("sys", "Error: " + err.message);
+  }
+  $("photo").checked = false;
+  renderOrders(); renderChat();
+}
+$("send").onclick = send;
+$("text").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+
+async function sendPhoto(last) {
+  say("me", "📷 [photo]");
+  try {
+    const r = await api(`/chat/${last.case_id}/photo`, { method: "POST" });
+    last.photoSent = true;
+    say("bot", r.reply);
+  } catch (err) { say("sys", "Error: " + err.message); }
+  renderChat();
+}
+
+// ---------- explainability panel ----------
+function renderExplain(r) {
+  const box = $("explain-body");
+  if (!r) { box.innerHTML = `<p class="empty">Send a complaint to see how it was decided.</p>`; return; }
+  if (!r.explain) { box.innerHTML = `<p class="empty">Demo mode is off on the server.</p>`; return; }
+  const x = r.explain;
+  if (r.status === "duplicate") {
+    box.innerHTML = `<div class="banner">This order already has a complaint (or an open request
+      for a colleague), so nothing new was decided or paid.</div>${traceHtml(x.trace)}`;
+    return;
+  }
+  const d = x.decision, ev = x.evidence.report, f = x.risk.features;
+  const banner = r.status === "handed_off"
+    ? `<div class="banner"><b>Handed to a colleague</b> because the customer asked for a person.
+       The engine's result below is kept for the admin; nothing was paid automatically
+       (engine would have paid ${eur(d.credit_eur)}).</div>` : "";
+  const maxPts = Math.max(1, ...Object.values(d.contributions));
+  const bars = Object.entries(d.contributions).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+    `<div class="${v ? "" : "zero"}"><span>${esc(k)}</span>
+      <span class="b" style="width:${(v / maxPts) * 100}%"></span><span>${v.toFixed(1)}</span></div>`).join("");
+  box.innerHTML = `${banner}
+    <dl class="kv">
+      <dt>Category</dt><dd>${esc(x.intake.category)} (${esc(x.intake.language)})</dd>
+      <dt>Summary</dt><dd style="font-family:inherit">${esc(x.intake.claim_summary)}</dd>
+      <dt>Asked for a person</dt><dd>${x.intake.wants_human || r.status === "handed_off" ? "yes" : "no"}</dd>
+    </dl>
+    <h3>Score</h3>
+    <div class="row"><b style="font-size:20px">${d.score}</b>
+      <span class="tier" style="background:${TIER_COLOR[d.tier]}">Tier ${d.tier} · ${TIER_NAME[d.tier]}</span>
+      <span class="muted">${r.status === "handed_off" ? "paid €0.00" : "paid " + eur(d.credit_eur)}</span></div>
+    <div class="scorebar"><i style="left:calc(${d.score}% - 1px)"></i></div>
+    <div class="scale"><span>0</span><span>30</span><span>55</span><span>75</span><span>100</span></div>
+    <h3>Reasons</h3><ul class="plain">${d.reasons.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+    <h3>Points per feature</h3><div class="bars">${bars}</div>
+    <h3>Evidence (from order data)</h3>
+    <dl class="kv">
+      <dt>On time</dt><dd>${ev.on_time}</dd><dt>Minutes late</dt><dd>${ev.minutes_late}</dd>
+      <dt>Food waited for courier</dt><dd>${ev.prep_to_pickup_min} min</dd>
+      <dt>Detour ratio</dt><dd>${ev.courier_detour_ratio}</dd><dt>Photo</dt><dd>${ev.photo_provided}</dd>
+    </dl>
+    <p class="muted" style="font-size:12px">${esc(x.evidence.summary)}</p>
+    <h3>Risk features</h3>
+    <dl class="kv">${Object.entries(f).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    <h3>Policy clauses cited</h3>
+    <ul class="plain">${x.clauses.map((c) => `<li><b>${esc(c.id)}</b> ${esc(c.title)}<br>
+      <span class="muted">${esc(c.why)}</span></li>`).join("")}</ul>
+    ${traceHtml(x.trace)}`;
+}
+
+function traceHtml(trace) {
+  return `<h3>Which agent ran how</h3><div class="trace">${trace.map((t) =>
+    `${esc(t.agent.padEnd(13, " "))} <span class="src-${esc(t.source)}">${esc(t.source)}</span>`
+    + `${t.model ? " · " + esc(t.model) : ""}${t.note ? " · " + esc(t.note) : ""}`).join("<br>")}</div>`;
+}
+
+// ---------- admin ----------
+async function loadAdmin() {
+  await Promise.all([loadMetrics(), loadQueue(), loadAudit()]);
+}
+
+async function loadMetrics() {
+  const m = await api("/metrics");
+  const tiles = [
+    ["Decisions", m.decisions], ["Open review cases", m.open_review_cases],
+    ["Asked for a person", m.handoffs_requested],
+    ["Tiers 1 / 2 / 3 / 4", ["1", "2", "3", "4"].map((t) => m.by_tier[t]).join(" / ")],
+    ["Credits (automatic)", eur(m.credits_auto_eur)], ["Credits (by admin)", eur(m.credits_by_admin_eur)],
+  ];
+  $("metrics").innerHTML = tiles.map(([k, v]) =>
+    `<div class="metric"><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join("");
+}
+
+async function loadQueue() {
+  const cases = await api("/admin/queue?status=" + $("queue-filter").value);
+  const tbody = $("queue");
+  tbody.innerHTML = cases.length ? "" : `<tr><td colspan="9" class="empty">Nothing here.</td></tr>`;
+  for (const c of cases) {
+    const tr = document.createElement("tr");
+    tr.className = "case";
+    tr.innerHTML = `<td>#${c.case_id}</td><td>${when(c.created_at)}</td><td>user ${c.user_id}</td>
+      <td><span class="reason ${esc(c.reason)}">${esc(REASON_LABEL[c.reason] || c.reason)}</span></td>
+      <td>${esc(c.category)}</td><td>${c.score}</td>
+      <td><span class="tier" style="background:${TIER_COLOR[c.tier]}">${c.tier}</span></td>
+      <td>${eur(c.engine_credit_eur)}</td><td>${esc(c.status)}</td>`;
+    const detail = document.createElement("tr");
+    detail.className = "hidden";
+    detail.innerHTML = `<td colspan="9">${caseFileHtml(c)}</td>`;
+    tr.onclick = () => detail.classList.toggle("hidden");
+    tbody.append(tr, detail);
+    detail.querySelectorAll("[data-action]").forEach((b) => {
+      b.onclick = () => resolveCase(c.case_id, b.dataset.action, detail.querySelector("input").value);
+    });
+  }
+}
+
+function caseFileHtml(c) {
+  const ev = c.evidence.report || {};
+  const s = c.stats;
+  const hist = c.history.length ? c.history.map((h) =>
+    `<li>${when(h.created_at)} · <b>${esc(h.category)}</b> · order #${h.order_id}<br>
+     <span class="muted">${esc(h.text)}</span></li>`).join("") : `<li class="empty">no earlier complaints</li>`;
+  const decided = c.status !== "open";
+  return `<div class="file">
+    <div>
+      <h3>Customer wrote</h3><blockquote>${esc(c.message)}</blockquote>
+      <h3>Engine reasons</h3><ul class="plain">${c.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      <h3>Clauses</h3><ul class="plain">${c.clauses.map((x) => `<li>${esc(x.id)} ${esc(x.title)}</li>`).join("")}</ul>
+    </div>
+    <div>
+      <h3>Order #${c.order.order_id}</h3>
+      <dl class="kv"><dt>Restaurant</dt><dd>${esc(c.order.restaurant)}</dd>
+        <dt>Total</dt><dd>${eur(c.order.total_eur)}</dd>
+        <dt>On time</dt><dd>${ev.on_time}</dd><dt>Minutes late</dt><dd>${ev.minutes_late}</dd>
+        <dt>Food waited</dt><dd>${ev.prep_to_pickup_min} min</dd><dt>Detour</dt><dd>${ev.courier_detour_ratio}</dd>
+        <dt>Photo</dt><dd>${ev.photo_provided}</dd></dl>
+      <h3>Customer (90 days before)</h3>
+      <dl class="kv"><dt>Account age</dt><dd>${s.account_age_days} days</dd>
+        <dt>Orders</dt><dd>${s.orders_90d} (${eur(s.spend_90d_eur)})</dd>
+        <dt>Complaints</dt><dd>${s.complaints_90d}</dd><dt>Credits received</dt><dd>${eur(s.credits_90d_eur)}</dd></dl>
+    </div>
+    <div>
+      <h3>Earlier complaints</h3><ul class="plain">${hist}</ul>
+    </div>
+  </div>
+  ${decided ? `<p class="muted">Decided: <b>${esc(c.status)}</b> · paid ${eur(c.resolved_credit_eur)}
+     ${c.user_notified ? "· customer notified (II.2.5)" : ""} ${c.note ? "· note: " + esc(c.note) : ""}</p>`
+  : `<div class="actions">
+      <input type="text" placeholder="note for the audit trail (optional)">
+      <button class="primary" data-action="approve">Approve · ${eur(c.approve_eur)}</button>
+      <button class="ghost" data-action="partial">Partial · ${eur(c.partial_eur)}</button>
+      <button class="ghost" data-action="reject">Reject · €0.00</button>
+      <button class="ghost" data-action="warn" title="Notify the customer and give them a chance to respond (II.2.5). Does not restrict the account.">Warn · notify customer</button>
+    </div>`}`;
+}
+
+async function resolveCase(caseId, action, note) {
+  try {
+    await api(`/admin/queue/${caseId}`, { method: "POST", body: JSON.stringify({ action, note }) });
+  } catch (err) { alert("Could not save: " + err.message); }
+  loadAdmin();
+}
+
+async function loadAudit() {
+  const uid = $("audit-user").value.trim();
+  const rows = await api("/admin/audit" + (uid ? "?user_id=" + encodeURIComponent(uid) : ""));
+  $("audit").innerHTML = rows.length ? rows.map((a) => `<tr>
+    <td>#${a.case_id}</td><td>${when(a.created_at)}</td><td>${a.user_id ?? ""}</td><td>#${a.order_id}</td>
+    <td>${esc(a.category)}</td><td>${a.score}</td><td>${a.tier}${a.routed_to_human ? " → person" : ""}</td>
+    <td>${eur(a.credit_eur + (a.resolved_credit_eur || 0))}</td>
+    <td>${a.queue_status ? esc(a.queue_status) : "—"}</td><td>${esc(a.llm_mode)}</td></tr>`).join("")
+    : `<tr><td colspan="10" class="empty">No decisions yet.</td></tr>`;
+}
+
+$("refresh").onclick = loadAdmin;
+$("queue-filter").onchange = loadQueue;
+$("audit-go").onclick = loadAudit;
+
+// ---------- start ----------
+loadInfo().then(loadUsers).catch((err) => {
+  document.querySelector("main").innerHTML = `<div class="card">Could not reach the server: ${esc(err.message)}</div>`;
+});
+</script>
+</body>
+</html>

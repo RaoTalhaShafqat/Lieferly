@@ -154,6 +154,7 @@ def resolve(session: Session, case_id: int, resolution: Resolution, now: datetim
 class AuditEntry(BaseModel):
     case_id: int
     created_at: datetime
+    user_id: int
     order_id: int
     category: str
     message: str
@@ -186,6 +187,7 @@ def audit_history(
             AuditEntry(
                 case_id=a.id,
                 created_at=a.created_at,
+                user_id=a.user_id,
                 order_id=a.order_id,
                 category=a.category,
                 message=a.message,
