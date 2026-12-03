@@ -30,9 +30,10 @@ app/
 config/risk_weights.yaml
 data/policy/*.md     # policy clauses for RAG
 frontend/index.html  # single page, plain JS, no build step
-scripts/generate_data.py, scripts/try_complaint.py, scripts/evaluate.py
+scripts/generate_data.py, scripts/try_complaint.py, scripts/evaluate.py, scripts/red_team.py
 tests/
-reports/
+reports/            # eval.md (+ heldout/), tuning.md, red_team.md, SVG charts
+Dockerfile, docker-compose.yml
 ```
 
 ## Commands

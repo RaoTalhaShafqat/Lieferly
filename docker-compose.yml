@@ -1,0 +1,17 @@
+services:
+  lieferly:
+    build: .
+    ports:
+      - "8000:8000"
+    # Optional: put LLM_MODE=live and ANTHROPIC_API_KEY in .env for real model calls.
+    # Without a .env file the demo runs in mock mode (free, no network).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_PATH: /app/db/lieferly.db  # overrides any DB_PATH in .env
+    volumes:
+      - lieferly-db:/app/db         # the database survives restarts
+
+volumes:
+  lieferly-db:

@@ -87,6 +87,13 @@ Implementation notes (Milestone 3):
 - **Audit:** `audit_log` also stores the customer's message, `routed_to_human` and `engine_credit_eur` (what the engine would have paid); `credit_eur` is what was paid automatically.
 - **Admin actions** pay engine-computed amounts only: approve = tier-1 amount, partial = tier-3 amount, reject/warn = €0. The admin never types a euro figure. `warn` sets `user_notified` (II.2.5) and restricts nothing. The decision, note and amount are stored on the `review_queue` row.
 
+Implementation notes (Milestone 4):
+- **No problem named:** a message classified as `other` never pays automatically. The first one gets "what went wrong?" (status `needs_details`, no complaint row); a second `other` message on that order goes to the queue as `unclear_claim`. Routing order: asked for a person > tier 4 > no problem named > normal.
+- **Unverifiable claims** (`missing_item`, `wrong_item`, `damaged`) can't be contradicted by delivery timings. If the customer made ≥ 1 earlier complaint in 90 days **and** the score is ≥ 15, the engine turns tier 1 into tier 2 (photo first, IV.10.2). Config: `unverifiable_claims` in `config/risk_weights.yaml`.
+- **Reply checks** also reject refund promises ("refund", "erstatten"), percentages and amounts written as words.
+- **One complaint per order** is enforced by a `UNIQUE` index on `complaints.order_id`; a racing duplicate is rolled back and gets the "already received" reply.
+- **Weights tuned** on seed 42 and checked on a held-out seed-7 dataset: `claim_contradicted` 30 → 40, `complaint_rate` 10 → 20 (`reports/tuning.md`).
+
 ### 3.2 Risk features (computed in Python, not by the LLM)
 - `complaints_30d`, `complaints_90d`
 - `complaint_rate` = complaints / orders (90d)
@@ -162,6 +169,12 @@ The customer **never** sees the words fraud/abuse. Restricting an account is a h
 - € credits issued compared with a baseline of "always credit 30%"
 - Results written to `reports/eval.md` with a chart
 
+Implementation notes (Milestone 4):
+- `scripts/evaluate.py` replays every complaint in time order with the same functions as the chat path (mock intake, evidence, features as of the complaint time, engine, routing), with no database writes or model calls. "Flagged" = tier 4. Labels are read only here.
+- Reported per complaint (confusion matrix, precision, recall, FPR on honest complaints) and per customer (ever flagged), per persona, and in € vs the always-30% baseline. `--seed N` evaluates a fresh in-memory dataset; `--config` tries other weights; `--live-sample N` measures live intake accuracy.
+- `scripts/red_team.py` probes for money leaks (`reports/red_team.md`); `tests/test_red_team.py` keeps them closed.
+- Charts are plain SVG written by the script (no plotting dependency).
+
 ## 9. Tech & config
 Python 3.12 · FastAPI · pydantic v2 · SQLite + SQLModel · Anthropic Python SDK (Messages API; the Claude Agent SDK is not needed for a fixed pipeline) · sentence-transformers (optional) · scikit-learn · pytest · ruff · Docker.
 
@@ -180,13 +193,16 @@ LLM settings:
 | 4 | Evaluation script + report, README case study, Dockerfile, 2-min demo video |
 
 ## 11. Definition of done
-- `docker compose up` → working demo at localhost:8000
+- `docker compose up` → working demo at localhost:8000 (Dockerfile + docker-compose.yml; the database is built on first start)
 - `pytest` green; rules engine ≥ 90% coverage
 - `reports/eval.md` with real numbers
 - README: problem → policy → architecture → results → limitations → next steps
 
 ## 12. Limitations / v2 ideas
 - Synthetic data might not match real abuse patterns.
+- Historical credits in the features come from the generator's always-30% baseline, not from this system's own decisions.
+- Tier 3 pays 10% instantly while tier 2 waits for a photo, so a more suspicious score is paid sooner (open design question, `reports/red_team.md`).
+- A clean account can still collect about three small credits for unverifiable claims before the photo rule applies.
 - The admin endpoints have no login (local demo). A real deployment needs authentication and roles.
 - Handoff phrases are keyword-based; a false match only sends the case to a person (no payout), a miss in mock mode means the normal pipeline answers. Someone could also use "human please" to fill the queue; rate limits are out of scope.
 - Photo authenticity check (EXIF, AI-edit detection).
