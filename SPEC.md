@@ -201,7 +201,7 @@ LLM settings:
 ## 12. Limitations / v2 ideas
 - Synthetic data might not match real abuse patterns.
 - Historical credits in the features come from the generator's always-30% baseline, not from this system's own decisions.
-- Tier 3 pays 10% instantly while tier 2 waits for a photo, so a more suspicious score is paid sooner (open design question, `reports/red_team.md`).
+- Tier 3 pays 10% instantly while tier 2 waits for a photo, so a more suspicious score is paid sooner (kept on purpose as the goodwill gesture of §5; decided after the red team, `reports/red_team.md`).
 - A clean account can still collect about three small credits for unverifiable claims before the photo rule applies.
 - The admin endpoints have no login (local demo). A real deployment needs authentication and roles.
 - Handoff phrases are keyword-based; a false match only sends the case to a person (no payout), a miss in mock mode means the normal pipeline answers. Someone could also use "human please" to fill the queue; rate limits are out of scope.

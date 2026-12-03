@@ -63,8 +63,9 @@ insert. That rollback also drops its credit and audit row, and the customer gets
 
 1. **Tier 3 pays instantly and tier 2 doesn't.** A score of 55–75 gets 10% straight
    away, while 30–55 gets nothing until a photo arrives. More suspicious therefore means
-   paid sooner. 20% of opportunists' complaints land in tier 3. Options: make tier 3
-   also ask for a photo, or keep it as the SPEC's "goodwill gesture".
+   paid sooner. 20% of opportunists' complaints land in tier 3. **Decided (3 Dec 2026):
+   kept as the SPEC's "goodwill gesture".** The 10% is small and capped at €10, and the
+   customer gets something now instead of waiting for a photo or a colleague.
 2. **No logins.** `/chat` takes any user and order pair, and `/admin/*` is open, so in
    this demo a customer could approve their own case. A real deployment needs
    authentication. Out of scope here and listed in SPEC §12.

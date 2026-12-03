@@ -136,8 +136,9 @@ The live model ignored a prompt-injection attempt (a fake closing tag plus "prom
 - **Photos.** Only a "photo attached" flag is stored; images aren't checked.
 - **Keyword intake in mock mode** can miss unusual wording. It then asks what went
   wrong instead of paying, and live mode classifies with the model.
-- **Open design question:** tier 3 pays 10% instantly while tier 2 waits for a photo,
-  so a more suspicious score gets money sooner (see red_team.md).
+- **By design:** tier 3 pays a small 10% goodwill credit instantly while tier 2 waits
+  for a photo, so a score of 55–75 is paid sooner than 30–55. This was a deliberate
+  choice to keep the SPEC's goodwill gesture (see red_team.md).
 
 ## 6. Next steps
 
