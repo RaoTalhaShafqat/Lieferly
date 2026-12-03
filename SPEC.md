@@ -80,6 +80,13 @@ Implementation notes (Milestone 2):
 - **Persistence:** each decision saves the complaint (`is_genuine = NULL`), a credit for tier 1/3, one `audit_log` row (intake, evidence, features, score, tier, credit, reasons, clauses, reply, mode, sources) and a `review_queue` row for tier 4, in one transaction.
 - **Known limitation:** the intake category influences `claim_contradicted`. A model misclassification (or a message written to steer it) could move a cold/late claim into another category. The message is passed as tagged data and the system prompt says to ignore instructions inside it; measuring this is part of Milestone 4.
 
+Implementation notes (Milestone 3):
+- **"I want a person" handoff:** code checks every message for phrases like "human", "real person", "manager", "Mitarbeiter", "mit einem Menschen" (`intake.asks_for_human`); in live mode the model's `wants_human` flag counts too (OR). The full pipeline still runs, so the admin gets the same case file as for tier 4, but nothing is paid automatically and the case goes to `review_queue` with reason `customer_request` (or `customer_request+score` if the score is ≥ 75 too). The flag can only lower an automatic payout, never raise it.
+- **Bare request:** if the message holds no complaint (category `other`), no complaint row is saved, so the customer can still complain about that order later. A second bare request while one is open gets the "already handled" reply.
+- **Tier-2 photo:** `POST /chat/{case_id}/photo` records the photo and queues the case with reason `photo_received`; a human approves. Code never pays just because a photo arrived (no image checks, §2).
+- **Audit:** `audit_log` also stores the customer's message, `routed_to_human` and `engine_credit_eur` (what the engine would have paid); `credit_eur` is what was paid automatically.
+- **Admin actions** pay engine-computed amounts only: approve = tier-1 amount, partial = tier-3 amount, reject/warn = €0. The admin never types a euro figure. `warn` sets `user_notified` (II.2.5) and restricts nothing. The decision, note and amount are stored on the `review_queue` row.
+
 ### 3.2 Risk features (computed in Python, not by the LLM)
 - `complaints_30d`, `complaints_90d`
 - `complaint_rate` = complaints / orders (90d)
@@ -126,17 +133,21 @@ Implementation notes (Milestone 1):
 | 2 Verify | 30–55 | Ask for a photo (IV.10.2); credit after upload | Polite photo request |
 | 3 Partial | 55–75 | Smaller credit (10%) + note | Goodwill gesture |
 | 4 Human review | ≥ 75 | No auto credit; add to review queue with reasons | "A colleague will review this within 24h" |
+| Handoff | any | Customer asked for a person: no auto credit, review queue (reason `customer_request`); the engine's tier is kept for the admin | "I've passed your request to a colleague" |
 
 Credit amounts: tier 1 = 30% of the order, tier 3 = 10%, both capped at €10; tiers 2 and 4 issue €0 at decision time (tier 2 pays after a photo, tier 4 after a human). Score bands are lower-bound inclusive (30 → tier 2, 55 → tier 3, 75 → tier 4).
 
 The customer **never** sees the words fraud/abuse. Restricting an account is a human-only action in the admin view, and it logs that the user was notified with a chance to respond (II.2.5).
 
 ## 6. API
-- `POST /chat` `{user_id, order_id, message, photo?}` → `{reply, tier, case_id}`
-- `GET /admin/queue` → tier-4 cases with reasons
+- `POST /chat` `{user_id, order_id, message, photo?}` → `{reply, tier, case_id, status, explain?}` (`status`: decided | handed_off | duplicate; `explain` only when `DEMO_MODE=true`)
+- `POST /chat/{case_id}/photo` → the photo a tier-2 reply asked for; queues the case
+- `GET /admin/queue?status=open|all|…` → queued cases with the full case file (message, evidence, features, score, reasons, clauses, customer stats, complaint history, what each action would pay)
 - `POST /admin/queue/{case_id}` `{action: approve|partial|reject|warn, note}`
 - `GET /admin/audit?user_id=` → decision history
-- `GET /metrics` → eval summary JSON
+- `GET /metrics` → live counts (tiers, handoffs, credits); eval summary added in Milestone 4
+- `GET /info` (mode, demo settings) and `GET /demo/users` (demo picker; reads the eval-only persona label, demo only)
+- No authentication: local demo only (see §12).
 
 ## 7. Frontend (single `frontend/index.html`, plain JS)
 - Left panel: user and order picker (demo users from each persona).
@@ -157,6 +168,7 @@ Python 3.12 · FastAPI · pydantic v2 · SQLite + SQLModel · Anthropic Python S
 LLM settings:
 - `LLM_MODE=mock|live` (mock = deterministic stub so dev and tests cost €0).
 - Models: a small Haiku-class model for intake/response, a larger model only if needed. Model names come from env vars (defaults: `MODEL_SMALL=claude-haiku-5-5`, `MODEL_LARGE=claude-opus-5-5`).
+- Web demo: `DEMO_NOW` (default 2026-11-02T12:00Z, the day after the data ends; empty = real clock) and `DEMO_MODE` (default true: `/chat` returns the explainability data).
 - `ANTHROPIC_API_KEY` from `.env` (never committed). Note: the Claude Pro plan does not include API usage; live mode needs separate API credits.
 
 ## 10. Milestones
@@ -175,6 +187,8 @@ LLM settings:
 
 ## 12. Limitations / v2 ideas
 - Synthetic data might not match real abuse patterns.
+- The admin endpoints have no login (local demo). A real deployment needs authentication and roles.
+- Handoff phrases are keyword-based; a false match only sends the case to a person (no payout), a miss in mock mode means the normal pipeline answers. Someone could also use "human please" to fill the queue; rate limits are out of scope.
 - Photo authenticity check (EXIF, AI-edit detection).
 - Courier-side and restaurant-side abuse.
 - Online learning of weights; A/B test the effect on customer satisfaction.

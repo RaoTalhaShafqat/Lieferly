@@ -17,6 +17,7 @@ Refund-abuse triage for a fictional food-delivery app ("Lieferly"). A multi-agen
 ```
 app/
   main.py            # FastAPI app + routes
+  admin.py           # review queue, admin actions, audit history, metrics
   agents/            # orchestrator.py, intake.py, evidence.py, risk.py, policy.py, response.py
   tools/             # orders.py, history.py, policy.py: functions agents can call; pure + typed
   rules/engine.py    # scoring + tiers (no LLM imports allowed here)
