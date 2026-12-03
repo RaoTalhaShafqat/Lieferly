@@ -205,3 +205,23 @@ def test_live_reply_that_passes_is_kept():
     client = FakeClient(parse=[parsed(ReplyDraft(reply=good))])
     a = response.run_response(LiveLLM(client, LIVE), ctx(1, 6.0))
     assert a.value.reply == good and a.value.guard is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("human please", True),
+        ("Can I talk to a real person?", True),
+        ("I want your manager NOW", True),
+        ("Ich will mit einem Mitarbeiter sprechen", True),
+        ("Bitte einen echten Menschen!", True),
+        ("Mensch, das Essen war kalt!", False),  # exclamation, not a request
+        ("My food arrived cold.", False),
+        ("The courier was late again.", False),
+    ],
+)
+def test_asks_for_human(text, expected):
+    from app.agents.intake import asks_for_human, mock_intake
+
+    assert asks_for_human(text) is expected
+    assert mock_intake(text).wants_human is expected

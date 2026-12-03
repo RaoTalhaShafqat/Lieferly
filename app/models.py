@@ -144,10 +144,17 @@ class AuditLog(SQLModel, table=True):
     reply: str = ""  # what the customer was told
     llm_mode: str = "mock"  # mock | live
     sources_json: str = "{}"  # per agent: mock / live / fallback
+    message: str = ""  # the customer's own words (also kept when no complaint row is saved)
+    # True when the customer asked for a person: nothing is paid automatically
+    # and the case goes to the review queue, whatever the engine's tier.
+    routed_to_human: bool = False
+    # What the engine would have paid. Differs from credit_eur only when
+    # the case was routed to a human instead.
+    engine_credit_eur: float = 0.0
 
 
 class ReviewQueue(SQLModel, table=True):
-    """Tier-4 cases waiting for a human (filled from Milestone 2)."""
+    """Cases waiting for a human: tier 4, "I want a person", or a tier-2 photo."""
 
     __tablename__ = "review_queue"
 
@@ -155,10 +162,14 @@ class ReviewQueue(SQLModel, table=True):
     audit_id: int = Field(foreign_key="audit_log.id")
     user_id: int = Field(foreign_key="users.id", index=True)
     created_at: datetime
+    # Why a human has to look: score | customer_request | customer_request+score | photo_received
+    reason: str = "score"
     status: str = "open"  # open | approve | partial | reject | warn
     note: str | None = None
     # II.2.5: a restriction requires notice + a chance to respond.
     user_notified: bool = False
+    resolved_at: datetime | None = None
+    resolved_credit_eur: float = 0.0  # what the admin's decision paid (set by app/admin.py)
 
 
 # --------------------------------------------------------------------------

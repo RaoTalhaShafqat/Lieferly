@@ -193,3 +193,125 @@ def test_live_mode_still_decides_when_every_model_call_fails(db):
         "response": "fallback",
     }
     assert db.get(AuditLog, case.case_id).llm_mode == "live"
+
+
+# --- "I want a person" (Milestone 3) ------------------------------------------
+
+
+def test_bare_human_request_goes_to_queue_without_using_up_the_order(db):
+    order = fresh_order(db, "honest_rare", late=True)
+    before = (count(db, Complaint), count(db, Credit))
+
+    case = complain(db, order, "Can I please talk to a human?")
+
+    assert case.status == "handed_off" and case.credit_paid_eur == 0
+    assert case.queue_reason == "customer_request"
+    assert "colleague" in case.reply and "€" not in case.reply
+    # Nothing paid and no complaint row: the order's one complaint is still free.
+    assert (count(db, Complaint), count(db, Credit)) == before
+    row = db.get(AuditLog, case.case_id)
+    assert row.routed_to_human and row.complaint_id is None and row.credit_eur == 0
+    assert row.message == "Can I please talk to a human?"
+    queued = db.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case.case_id)).one()
+    assert queued.reason == "customer_request" and queued.status == "open"
+
+    # The customer can still raise the real problem on the same order afterwards.
+    later = complain(db, order, "The delivery was very late.")
+    assert later.status == "decided" and later.complaint_id is not None
+
+
+def test_complaint_plus_human_request_keeps_the_engine_result_for_the_admin(db):
+    order = fresh_order(db, "honest_rare", late=True)
+    case = complain(db, order, "My food came really late, I want to speak to a real person.")
+
+    assert case.status == "handed_off" and case.intake.category.value == "late"
+    assert case.decision.tier == 1 and case.decision.credit_eur > 0  # what the engine says
+    assert case.credit_paid_eur == 0  # ...but nothing is paid automatically
+    row = db.get(AuditLog, case.case_id)
+    assert row.engine_credit_eur == case.decision.credit_eur and row.credit_eur == 0
+    assert json.loads(row.features_json) and json.loads(row.evidence_json)
+    assert row.complaint_id is not None  # a real complaint is in the message
+    assert db.exec(select(Credit).where(Credit.complaint_id == row.complaint_id)).first() is None
+
+
+def test_german_human_request_gets_a_german_handoff_reply(db):
+    order = fresh_order(db, "honest_rare")
+    case = complain(db, order, "Ich möchte bitte mit einem Menschen sprechen.")
+    assert case.status == "handed_off" and "Kolleg" in case.reply
+
+
+def test_repeated_bare_human_request_is_not_queued_twice(db):
+    order = fresh_order(db, "honest_rare")
+    complain(db, order, "human please")
+    queued = count(db, ReviewQueue)
+    again = complain(db, order, "HUMAN PLEASE")
+    assert again.status == "duplicate" and count(db, ReviewQueue) == queued
+
+
+def test_high_score_plus_human_request_records_both_reasons(db):
+    order = fresh_order(db, "serial_abuser", late=False)
+    last = db.exec(
+        select(Complaint).where(Complaint.user_id == order.user_id).order_by(Complaint.id.desc())
+    ).first()
+    case = complain(db, order, f"{last.text} Get me a manager.")
+    if case.decision.tier == 4:
+        assert case.queue_reason == "customer_request+score"
+    else:
+        assert case.queue_reason == "customer_request"
+
+
+def test_model_flag_alone_also_hands_off(db):
+    """If the live model sets wants_human, the case is handed off even without keywords."""
+    from app.agents.intake import IntakeResult
+    from tests.fakes import FakeClient, parsed
+
+    order = fresh_order(db, "honest_rare")
+    intake = IntakeResult(category="cold", claim_summary="Cold.", language="en", wants_human=True)
+    # Only intake answers "live"; every later call fails and falls back to mock.
+    client = FakeClient(parse=[parsed(intake)], default=RuntimeError("offline"))
+    llm = LiveLLM(client, Settings("live", "s", "l", ":memory:", True))
+    case = complain(db, order, "Food was cold. Please get someone who can actually help.", llm)
+    assert case.status == "handed_off" and case.credit_paid_eur == 0
+
+
+# --- tier-2 photo follow-up ---------------------------------------------------
+
+
+def _tier2_case(db):
+    """Find an order whose complaint lands in tier 2 (score 30-55)."""
+    for persona in ("opportunist", "honest_unlucky", "honest_rare", "serial_abuser"):
+        for o in db.exec(
+            select(Order).join(User).where(User.persona == persona).order_by(Order.id.desc())
+        ).all():
+            if db.exec(select(Complaint).where(Complaint.order_id == o.id)).first():
+                continue
+            case = complain(db, o, "The food was cold.")
+            if case.tier == 2 and case.status == "decided":
+                return case
+    pytest.skip("no tier-2 case in this small dataset")
+
+
+def test_photo_for_tier2_goes_to_a_colleague(db):
+    from app.agents.orchestrator import handle_photo
+
+    case = _tier2_case(db)
+    result = handle_photo(db, MockLLM(), case.case_id, NOW)
+
+    assert result.queued and "photo" in result.reply.lower()
+    queued = db.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case.case_id)).one()
+    assert queued.reason == "photo_received"
+    assert db.get(Complaint, case.complaint_id).photo_provided
+    assert db.exec(select(Credit).where(Credit.complaint_id == case.complaint_id)).first() is None
+    # Sending it twice doesn't queue it twice.
+    assert handle_photo(db, MockLLM(), case.case_id, NOW).queued is False
+
+
+def test_photo_for_a_case_that_did_not_ask_for_one_is_refused(db):
+    from app.agents.orchestrator import handle_photo
+
+    case = complain(db, fresh_order(db, "honest_rare", late=True), "It was late.")
+    assert case.tier == 1
+    with pytest.raises(ComplaintError):
+        handle_photo(db, MockLLM(), case.case_id, NOW)
+    with pytest.raises(ComplaintError):
+        handle_photo(db, MockLLM(), 999_999, NOW)

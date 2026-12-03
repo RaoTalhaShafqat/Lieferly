@@ -10,6 +10,12 @@ agents around it classify, collect facts, pick clauses and write text.
 Everything is saved in one database transaction at the end: the complaint,
 the credit (tier 1 or 3), one audit_log row, and a review_queue row for
 tier 4. If any step crashes, nothing is saved.
+
+"I want a person" (Milestone 3): the pipeline still runs in full, so the
+admin gets the same case file as for tier 4. Code then routes the case to the
+review queue and pays nothing automatically. This can only ever lower an
+automatic payout, never raise it. A bare request with no complaint in it
+saves no complaint row, so the order's one complaint is not used up.
 """
 
 import json
@@ -20,12 +26,12 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.agents.evidence import EvidenceResult, run_evidence
-from app.agents.intake import IntakeResult, detect_language, run_intake
+from app.agents.intake import IntakeResult, asks_for_human, detect_language, run_intake
 from app.agents.policy import CitedClause, clauses_for_decision, run_policy
-from app.agents.response import ResponseContext, run_response
+from app.agents.response import DUPLICATE, HANDOFF, PHOTO_RECEIVED, ResponseContext, run_response
 from app.agents.risk import RiskResult, run_risk
 from app.llm import LLM, Answer
-from app.models import AuditLog, Complaint, Credit, Decision, Order, ReviewQueue, User
+from app.models import AuditLog, Category, Complaint, Credit, Decision, Order, ReviewQueue, User
 from app.rules.config import load_config
 from app.rules.engine import decide
 
@@ -51,11 +57,15 @@ class AgentTrace(BaseModel):
 
 
 class ComplaintCase(BaseModel):
-    status: Literal["decided", "duplicate"]
+    # decided: the engine's decision stands. handed_off: the customer asked for a
+    # person, so a human decides. duplicate: this order was already handled.
+    status: Literal["decided", "handed_off", "duplicate"]
     case_id: int | None  # the audit_log id; None for a duplicate
     complaint_id: int | None
     reply: str
-    tier: int | None
+    tier: int | None  # the engine's tier (kept for the admin even when handed off)
+    credit_paid_eur: float = 0.0  # what was actually paid now
+    queue_reason: str | None = None  # set when a review_queue row was created
     llm_mode: str
     intake: IntakeResult | None = None
     evidence: EvidenceResult | None = None
@@ -90,27 +100,14 @@ def handle_complaint(
 
     # One complaint per order: a repeat gets a polite "already handled", no new credit.
     if _already_complained(session, order.id):
-        ctx = ResponseContext(
-            language=detect_language(req.message),  # no model call needed for this
-            category="other",
-            claim_summary="",
-            tier=0,
-            credit_eur=0.0,
-            credit_expires_on=None,
-        )
-        response = run_response(llm, ctx)
-        return ComplaintCase(
-            status="duplicate",
-            case_id=None,
-            complaint_id=None,
-            reply=response.value.reply,
-            tier=None,
-            llm_mode=llm.mode,
-            trace=[_trace("response", response)],
-        )
+        return _short_reply(llm, req.message, DUPLICATE, "duplicate")
 
     # 1-4: the agents gather everything the engine needs.
     intake = run_intake(llm, req.message)
+    handoff = intake.value.wants_human or asks_for_human(req.message)  # code check OR model
+    # A second bare "human please" while the first is still open adds nothing new.
+    if handoff and intake.value.category == Category.OTHER and _open_queue_row(session, order.id):
+        return _short_reply(llm, req.message, DUPLICATE, "duplicate")
     evidence = run_evidence(llm, session, order.id, req.photo_provided)
     risk = run_risk(
         session, req.user_id, intake.value.category, req.message, evidence.value.report, now
@@ -122,6 +119,10 @@ def handle_complaint(
         risk.features, evidence.value.report, intake.value.category, order.total_eur, now
     )
 
+    # 5b: if the customer asked for a person (checked after intake above), the
+    # only effect is "no automatic payout, a human decides". Never more money.
+    paid = 0.0 if handoff else decision.credit_eur
+
     clauses = _merge_clauses(policy.value, clauses_for_decision(decision.tier))
 
     # 6: the reply, written from the decision.
@@ -131,9 +132,9 @@ def handle_complaint(
             language=intake.value.language,
             category=intake.value.category.value,
             claim_summary=intake.value.claim_summary,
-            tier=decision.tier,
-            credit_eur=decision.credit_eur,
-            credit_expires_on=decision.credit_expires_on,
+            tier=HANDOFF if handoff else decision.tier,
+            credit_eur=paid,
+            credit_expires_on=None if handoff else decision.credit_expires_on,
         ),
     )
 
@@ -146,11 +147,13 @@ def handle_complaint(
         _trace("response", response),
     ]
     case = ComplaintCase(
-        status="decided",
+        status="handed_off" if handoff else "decided",
         case_id=None,
         complaint_id=None,
         reply=response.value.reply,
         tier=decision.tier,
+        credit_paid_eur=paid,
+        queue_reason=_queue_reason(handoff, decision.tier),
         llm_mode=llm.mode,
         intake=intake.value,
         evidence=evidence.value,
@@ -161,6 +164,46 @@ def handle_complaint(
     )
     _save(session, req, case, now)
     return case
+
+
+def _short_reply(llm: LLM, message: str, kind: int, status: str) -> ComplaintCase:
+    """A reply that needs no pipeline run (duplicate complaint)."""
+    ctx = ResponseContext(
+        language=detect_language(message),  # no model call needed for this
+        category="other",
+        claim_summary="",
+        tier=kind,
+        credit_eur=0.0,
+        credit_expires_on=None,
+    )
+    response = run_response(llm, ctx)
+    return ComplaintCase(
+        status=status,
+        case_id=None,
+        complaint_id=None,
+        reply=response.value.reply,
+        tier=None,
+        llm_mode=llm.mode,
+        trace=[_trace("response", response)],
+    )
+
+
+def _open_queue_row(session: Session, order_id: int) -> ReviewQueue | None:
+    """An unresolved review-queue row for this order, if there is one."""
+    return session.exec(
+        select(ReviewQueue)
+        .join(AuditLog, ReviewQueue.audit_id == AuditLog.id)
+        .where(AuditLog.order_id == order_id, ReviewQueue.status == "open")
+    ).first()
+
+
+def _queue_reason(handoff: bool, tier: int) -> str | None:
+    """Why the case needs a human, or None if the engine's decision stands."""
+    if handoff and tier == 4:
+        return "customer_request+score"
+    if handoff:
+        return "customer_request"
+    return "score" if tier == 4 else None
 
 
 def _merge_clauses(first: list[CitedClause], second: list[CitedClause]) -> list[CitedClause]:
@@ -177,24 +220,30 @@ def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: dat
     assert d is not None and case.intake is not None and case.evidence is not None
     assert case.risk is not None
 
-    complaint = Complaint(
-        user_id=req.user_id,
-        order_id=req.order_id,
-        category=case.intake.category.value,
-        text=req.message,
-        photo_provided=req.photo_provided,
-        created_at=now,
-        is_genuine=None,  # unknown for real chat complaints
-    )
-    session.add(complaint)
-    session.flush()  # sends the INSERT so complaint.id is filled in
+    # A bare "human please" (nothing to classify) is not a complaint yet: no
+    # complaint row, so the customer can still complain about this order later.
+    bare_handoff = case.status == "handed_off" and case.intake.category == Category.OTHER
+    complaint = None
+    if not bare_handoff:
+        complaint = Complaint(
+            user_id=req.user_id,
+            order_id=req.order_id,
+            category=case.intake.category.value,
+            text=req.message,
+            photo_provided=req.photo_provided,
+            created_at=now,
+            is_genuine=None,  # unknown for real chat complaints
+        )
+        session.add(complaint)
+        session.flush()  # sends the INSERT so complaint.id is filled in
 
-    if d.credit_eur > 0:
+    complaint_id = complaint.id if complaint else None
+    if case.credit_paid_eur > 0:
         session.add(
             Credit(
                 user_id=req.user_id,
-                complaint_id=complaint.id,
-                amount_eur=d.credit_eur,
+                complaint_id=complaint_id,
+                amount_eur=case.credit_paid_eur,
                 issued_at=now,
                 expires_at=now + timedelta(days=load_config().credit.expiry_days),
             )
@@ -204,14 +253,17 @@ def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: dat
         created_at=now,
         user_id=req.user_id,
         order_id=req.order_id,
-        complaint_id=complaint.id,
+        complaint_id=complaint_id,
         category=case.intake.category.value,
         intake_json=case.intake.model_dump_json(),
         evidence_json=case.evidence.model_dump_json(),
         features_json=case.risk.features.model_dump_json(),
         score=d.score,
         tier=d.tier,
-        credit_eur=d.credit_eur,
+        credit_eur=case.credit_paid_eur,
+        engine_credit_eur=d.credit_eur,
+        routed_to_human=case.status == "handed_off",
+        message=req.message,
         reasons_json=json.dumps(d.reasons),
         clauses_json=json.dumps([c.model_dump() for c in case.clauses]),
         reply=case.reply,
@@ -221,9 +273,62 @@ def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: dat
     session.add(audit)
     session.flush()
 
-    if d.tier == 4:  # hard rule 2: tier 4 goes to a human, nothing automatic
-        session.add(ReviewQueue(audit_id=audit.id, user_id=req.user_id, created_at=now))
+    # Hard rule 2: tier 4 (and every "I want a person") goes to a human.
+    if case.queue_reason:
+        session.add(
+            ReviewQueue(
+                audit_id=audit.id,
+                user_id=req.user_id,
+                created_at=now,
+                reason=case.queue_reason,
+            )
+        )
 
     session.commit()
     case.case_id = audit.id
-    case.complaint_id = complaint.id
+    case.complaint_id = complaint_id
+
+
+class PhotoResult(BaseModel):
+    case_id: int
+    reply: str
+    queued: bool  # False if the photo was already received earlier
+
+
+def handle_photo(
+    session: Session, llm: LLM, case_id: int, now: datetime | None = None
+) -> PhotoResult:
+    """A tier-2 customer sends the photo they were asked for.
+
+    We don't inspect images (SPEC §2), so code alone never pays because a
+    photo arrived: the case goes to a colleague with reason photo_received.
+    """
+    now = now or datetime.now(UTC)
+    audit = session.get(AuditLog, case_id)
+    if audit is None or audit.tier != 2 or audit.routed_to_human or audit.complaint_id is None:
+        raise ComplaintError(f"case {case_id} is not waiting for a photo")
+
+    already = session.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case_id)).first()
+    if already is None:
+        complaint = session.get(Complaint, audit.complaint_id)
+        assert complaint is not None
+        complaint.photo_provided = True
+        session.add(complaint)
+        session.add(
+            ReviewQueue(
+                audit_id=case_id, user_id=audit.user_id, created_at=now, reason="photo_received"
+            )
+        )
+        session.commit()
+
+    language = json.loads(audit.intake_json).get("language", "en")
+    ctx = ResponseContext(
+        language=language,
+        category=audit.category,
+        claim_summary="",
+        tier=PHOTO_RECEIVED,
+        credit_eur=0.0,
+        credit_expires_on=None,
+    )
+    reply = run_response(llm, ctx).value.reply
+    return PhotoResult(case_id=case_id, reply=reply, queued=already is None)

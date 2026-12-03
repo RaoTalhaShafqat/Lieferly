@@ -21,12 +21,18 @@ from app.llm import LLM, Answer
 
 Language = Literal["de", "en"]
 
+# Reply kinds besides the engine's tiers 1-4. They share the `tier` field so
+# one template table covers every reply the customer can get.
+DUPLICATE = 0  # this order already has a complaint
+HANDOFF = 5  # the customer asked for a person
+PHOTO_RECEIVED = 6  # a tier-2 customer sent the requested photo
+
 
 class ResponseContext(BaseModel):
     language: Language
     category: str
     claim_summary: str
-    tier: int  # 1..4, or 0 for "already handled" (duplicate complaint)
+    tier: int  # 1..4 from the engine, or DUPLICATE / HANDOFF / PHOTO_RECEIVED
     credit_eur: float
     credit_expires_on: date | None
 
@@ -48,6 +54,9 @@ Follow the decision you are given exactly:
 - tier 3: apologise and offer the stated goodwill credit and its expiry date
 - tier 4: apologise and say a colleague will review the case within 24 hours
 - tier 0: say the complaint about this order was already received and is being handled
+- tier 5: the customer asked for a person: say their request was passed to a colleague
+  who will get back to them within 24 hours (do not try to solve the issue yourself)
+- tier 6: thank them for the photo and say a colleague will check it within 24 hours
 Mention no money amount other than the one given. Never promise anything not
 listed. Never accuse the customer and never use the words fraud or abuse."""
 
@@ -82,6 +91,10 @@ TEMPLATES: dict[str, dict[int, str]] = {
         "valid until {until}.",
         4: "We're sorry about this. A colleague will review your case within 24 hours "
         "and get back to you.",
+        5: "Of course. I've passed your request to a colleague, who will get back to you "
+        "within 24 hours.",
+        6: "Thank you for the photo. A colleague will check it and complete your complaint "
+        "within 24 hours.",
     },
     "de": {
         0: "Wir haben deine Reklamation zu dieser Bestellung bereits erhalten "
@@ -93,6 +106,10 @@ TEMPLATES: dict[str, dict[int, str]] = {
         "Guthaben gut, gültig bis {until}.",
         4: "Das tut uns leid. Eine Kollegin oder ein Kollege prüft deinen Fall innerhalb "
         "von 24 Stunden und meldet sich bei dir.",
+        5: "Natürlich. Ich habe deine Anfrage an eine Kollegin oder einen Kollegen "
+        "weitergegeben, die oder der sich innerhalb von 24 Stunden bei dir meldet.",
+        6: "Danke für das Foto. Eine Kollegin oder ein Kollege prüft es und schließt deine "
+        "Reklamation innerhalb von 24 Stunden ab.",
     },
 }
 
