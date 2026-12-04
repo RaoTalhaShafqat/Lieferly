@@ -216,9 +216,18 @@ def test_bare_human_request_goes_to_queue_without_using_up_the_order(db):
     queued = db.exec(select(ReviewQueue).where(ReviewQueue.audit_id == case.case_id)).one()
     assert queued.reason == "customer_request" and queued.status == "open"
 
-    # The customer can still raise the real problem on the same order afterwards.
+    # The customer can still describe the real problem on the same order. It joins
+    # the open request (one case, decided by a person) instead of paying on its own.
+    credits_before, queue_before = count(db, Credit), count(db, ReviewQueue)
     later = complain(db, order, "The delivery was very late.")
-    assert later.status == "decided" and later.complaint_id is not None
+    assert later.status == "handed_off" and later.joined_open_case
+    assert later.complaint_id is not None and later.credit_paid_eur == 0
+    assert later.decision.credit_eur > 0  # what the engine would pay, kept for the admin
+    assert count(db, Credit) == credits_before
+    assert "added" in later.reply
+    db.refresh(queued)
+    assert queued.audit_id == later.case_id and queued.status == "open"  # same case, new file
+    assert count(db, ReviewQueue) == queue_before  # no second case
 
 
 def test_complaint_plus_human_request_keeps_the_engine_result_for_the_admin(db):

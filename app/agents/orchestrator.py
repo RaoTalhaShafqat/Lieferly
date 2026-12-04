@@ -22,6 +22,11 @@ saves no complaint row, so the order's one complaint is not used up.
 automatically. The first time we ask what went wrong (no complaint row); if
 the next message on that order still names no known problem, a colleague
 decides (queue reason `unclear_claim`).
+
+Follow-up after "human please": while that request is open, a complaint on
+the same order is scored (so the admin sees the evidence) but joins the open
+case instead of paying automatically. Otherwise the customer could be paid
+once by the pipeline and once more when the admin approves the request.
 """
 
 import json
@@ -36,6 +41,7 @@ from app.agents.evidence import EvidenceResult, run_evidence
 from app.agents.intake import IntakeResult, asks_for_human, detect_language, run_intake
 from app.agents.policy import CitedClause, clauses_for_decision, run_policy
 from app.agents.response import (
+    ADDED_TO_CASE,
     CLARIFY,
     DUPLICATE,
     HANDOFF,
@@ -82,6 +88,7 @@ class ComplaintCase(BaseModel):
     tier: int | None  # the engine's tier (kept for the admin even when handed off)
     credit_paid_eur: float = 0.0  # what was actually paid now
     queue_reason: str | None = None  # set when a review_queue row was created
+    joined_open_case: bool = False  # True: added to the customer's open request for a person
     llm_mode: str
     intake: IntakeResult | None = None
     evidence: EvidenceResult | None = None
@@ -121,9 +128,13 @@ def handle_complaint(
     # 1-4: the agents gather everything the engine needs.
     intake = run_intake(llm, req.message)
     handoff = intake.value.wants_human or asks_for_human(req.message)  # code check OR model
-    # A second bare "human please" while the first is still open adds nothing new.
-    if handoff and intake.value.category == Category.OTHER and _open_queue_row(session, order.id):
-        return _short_reply(llm, req.message, DUPLICATE, "duplicate")
+    # An open queue row on an order that has no complaint yet can only be a bare
+    # "human please". Anything sent while it is open belongs to that request.
+    pending = _open_queue_row(session, order.id)
+    if pending and intake.value.category == Category.OTHER:
+        return _short_reply(llm, req.message, DUPLICATE, "duplicate")  # nothing new to add
+    if pending:
+        handoff = True  # a person was already asked for, so a person decides: no auto-pay
     evidence = run_evidence(llm, session, order.id, req.photo_provided)
     risk = run_risk(
         session, req.user_id, intake.value.category, req.message, evidence.value.report, now
@@ -156,7 +167,7 @@ def handle_complaint(
             language=intake.value.language,
             category=intake.value.category.value,
             claim_summary=intake.value.claim_summary,
-            tier=route.reply_kind,
+            tier=ADDED_TO_CASE if pending else route.reply_kind,
             credit_eur=paid,
             credit_expires_on=decision.credit_expires_on if route.pays else None,
         ),
@@ -178,6 +189,7 @@ def handle_complaint(
         tier=decision.tier,
         credit_paid_eur=paid,
         queue_reason=route.queue_reason,
+        joined_open_case=pending is not None,
         llm_mode=llm.mode,
         intake=intake.value,
         evidence=evidence.value,
@@ -187,7 +199,7 @@ def handle_complaint(
         trace=trace,
     )
     try:
-        _save(session, req, case, now)
+        _save(session, req, case, now, pending)
     except IntegrityError:
         # Another request for this order was saved a moment earlier (double click,
         # retry). The database's one-complaint-per-order rule refused this one, and
@@ -268,8 +280,18 @@ def _merge_clauses(first: list[CitedClause], second: list[CitedClause]) -> list[
     return merged
 
 
-def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: datetime) -> None:
-    """Write complaint, credit, audit row and (tier 4) review-queue row in one commit."""
+def _save(
+    session: Session,
+    req: ComplaintRequest,
+    case: ComplaintCase,
+    now: datetime,
+    pending: ReviewQueue | None = None,
+) -> None:
+    """Write complaint, credit, audit row and (tier 4) review-queue row in one commit.
+
+    `pending` is the customer's open request for a person on this order, if any:
+    the new decision replaces its case file instead of opening a second case.
+    """
     d = case.decision
     assert d is not None and case.intake is not None and case.evidence is not None
     assert case.risk is not None
@@ -329,7 +351,13 @@ def _save(session: Session, req: ComplaintRequest, case: ComplaintCase, now: dat
     session.flush()
 
     # Hard rule 2: tier 4 (and every "I want a person") goes to a human.
-    if case.queue_reason:
+    if case.queue_reason and pending:
+        # Point the open case at this richer decision: the admin now sees the real
+        # complaint, its evidence and score, and decides once for the whole order.
+        pending.audit_id = audit.id
+        pending.reason = case.queue_reason
+        session.add(pending)
+    elif case.queue_reason:
         session.add(
             ReviewQueue(
                 audit_id=audit.id,

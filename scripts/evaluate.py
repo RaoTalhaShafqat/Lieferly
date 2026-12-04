@@ -71,7 +71,14 @@ class Case:
 def replay(session: Session) -> list[Case]:
     """Compute evidence and features for every complaint, oldest first."""
     users = {u.id: u for u in session.exec(select(User)).all()}
-    complaints = session.exec(select(Complaint).order_by(Complaint.created_at, Complaint.id)).all()
+    # Only synthetic complaints have ground truth. Complaints typed into the chat
+    # (is_genuine IS NULL) can't be graded, so they are skipped here; they still
+    # count as history for the complaints that come after them.
+    complaints = session.exec(
+        select(Complaint)
+        .where(Complaint.is_genuine.is_not(None))
+        .order_by(Complaint.created_at, Complaint.id)
+    ).all()
     cases = []
     for c in complaints:
         intake = mock_intake(c.text)

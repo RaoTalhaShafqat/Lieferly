@@ -528,8 +528,10 @@ function caseFileHtml(c) {
      ${c.user_notified ? "· customer notified (II.2.5)" : ""} ${c.note ? "· note: " + esc(c.note) : ""}</p>`
   : `<div class="actions">
       <input type="text" placeholder="note for the audit trail (optional)">
-      <button class="primary" data-action="approve">Approve · ${eur(c.approve_eur)}</button>
-      <button class="ghost" data-action="partial">Partial · ${eur(c.partial_eur)}</button>
+      ${c.already_paid_eur > 0
+        ? `<span class="muted">This order already received ${eur(c.already_paid_eur)}, so it can't be paid again.</span>`
+        : `<button class="primary" data-action="approve">Approve · ${eur(c.approve_eur)}</button>
+      <button class="ghost" data-action="partial">Partial · ${eur(c.partial_eur)}</button>`}
       <button class="ghost" data-action="reject">Reject · €0.00</button>
       <button class="ghost" data-action="warn" title="Notify the customer and give them a chance to respond (II.2.5). Does not restrict the account.">Warn · notify customer</button>
     </div>`}`;

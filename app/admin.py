@@ -16,7 +16,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlmodel import Session, func, select
 
-from app.models import AuditLog, Credit, ReviewQueue
+from app.models import AuditLog, Complaint, Credit, ReviewQueue
 from app.rules.config import load_config
 from app.rules.engine import credit_for_tier
 from app.tools import history
@@ -60,6 +60,9 @@ class CaseFile(BaseModel):
     # What each button would pay, so the admin sees it before clicking.
     approve_eur: float
     partial_eur: float
+    # Credits this order already received (automatically or by an earlier admin
+    # decision). If above 0, approve/partial are refused: one order, one credit.
+    already_paid_eur: float
     # Filled in once decided.
     note: str | None
     user_notified: bool
@@ -76,6 +79,30 @@ def _payout(action: Action, order_total_eur: float) -> float:
     """Euro amount for an admin action. Uses the engine's own credit function."""
     tier = {"approve": 1, "partial": 3}.get(action)
     return credit_for_tier(tier, order_total_eur, load_config()) if tier else 0.0
+
+
+def already_paid(session: Session, order_id: int) -> float:
+    """Every credit this order has produced so far, from any path."""
+    audits = session.exec(select(AuditLog).where(AuditLog.order_id == order_id)).all()
+    automatic = sum(a.credit_eur for a in audits)
+    ids = [a.id for a in audits]
+    by_admin = (
+        sum(
+            q.resolved_credit_eur
+            for q in session.exec(select(ReviewQueue).where(ReviewQueue.audit_id.in_(ids))).all()
+        )
+        if ids
+        else 0.0
+    )
+    # Credits can also hang off the order's complaint (e.g. history from the generator).
+    complaint_credits = session.exec(
+        select(func.coalesce(func.sum(Credit.amount_eur), 0.0))
+        .join(Complaint, Credit.complaint_id == Complaint.id)
+        .where(Complaint.order_id == order_id)
+    ).one()
+    # Admin credits are linked to the complaint too when there is one, so take the
+    # larger of the two views instead of adding them (no double counting).
+    return round(max(automatic + by_admin, complaint_credits), 2)
 
 
 def _case_file(session: Session, row: ReviewQueue) -> CaseFile:
@@ -107,6 +134,7 @@ def _case_file(session: Session, row: ReviewQueue) -> CaseFile:
         history=history.get_complaint_history(session, audit.user_id, audit.created_at, 10),
         approve_eur=_payout("approve", order.total_eur),
         partial_eur=_payout("partial", order.total_eur),
+        already_paid_eur=already_paid(session, audit.order_id),
         note=row.note,
         user_notified=row.user_notified,
         resolved_at=row.resolved_at,
@@ -132,6 +160,14 @@ def resolve(session: Session, case_id: int, resolution: Resolution, now: datetim
 
     audit = session.get(AuditLog, case_id)
     assert audit is not None
+    paid_before = already_paid(session, audit.order_id)
+    if resolution.action in ("approve", "partial") and paid_before > 0:
+        # Safety net: whatever path paid this order before, a second credit for the
+        # same order is refused. The admin can still reject or warn.
+        raise AdminError(
+            f"order {audit.order_id} already received €{paid_before:.2f}; "
+            "choose reject or warn instead"
+        )
     amount = _payout(resolution.action, get_order(session, audit.order_id).total_eur)
     if amount > 0:
         session.add(

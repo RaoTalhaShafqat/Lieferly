@@ -91,6 +91,7 @@ Implementation notes (Milestone 4):
 - **No problem named:** a message classified as `other` never pays automatically. The first one gets "what went wrong?" (status `needs_details`, no complaint row); a second `other` message on that order goes to the queue as `unclear_claim`. Routing order: asked for a person > tier 4 > no problem named > normal.
 - **Unverifiable claims** (`missing_item`, `wrong_item`, `damaged`) can't be contradicted by delivery timings. If the customer made ≥ 1 earlier complaint in 90 days **and** the score is ≥ 15, the engine turns tier 1 into tier 2 (photo first, IV.10.2). Config: `unverifiable_claims` in `config/risk_weights.yaml`.
 - **Reply checks** also reject refund promises ("refund", "erstatten"), percentages and amounts written as words.
+- **Follow-up after "human please":** while a bare request for a person is open on an order, a complaint on that order is scored but joins the open case (no automatic credit; the queue row now points at the new decision; reply "added to your request"). The admin's approve/partial refuse to pay an order that already received a credit by any path.
 - **One complaint per order** is enforced by a `UNIQUE` index on `complaints.order_id`; a racing duplicate is rolled back and gets the "already received" reply.
 - **Weights tuned** on seed 42 and checked on a held-out seed-7 dataset: `claim_contradicted` 30 → 40, `complaint_rate` 10 → 20 (`reports/tuning.md`).
 

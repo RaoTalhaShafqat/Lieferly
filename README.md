@@ -106,8 +106,8 @@ Details: [reports/eval.md](reports/eval.md), [reports/heldout/eval.md](reports/h
 ### Red team
 
 After the evaluation I attacked the pipeline the way a customer who knows the rules
-would: [reports/red_team.md](reports/red_team.md). Five of ten probes found a leak, and
-all five are now fixed or reduced:
+would: [reports/red_team.md](reports/red_team.md). Six of eleven probes found a leak,
+and all six are now fixed or reduced:
 
 - **"Please refund me"** paid 30% because a message with no problem in it couldn't be
   contradicted. Found by hand in live testing.
@@ -118,6 +118,8 @@ all five are now fixed or reduced:
 - **Replies promising money:** "ten euros" or "a full refund" in a reply passed the
   checks.
 - **Double submit:** two requests at the same moment created two credits.
+- **Ask for a person, then complain anyway** (found by hand in the UI): the follow-up
+  was paid automatically and approving the request paid the order again.
 
 The live model ignored a prompt-injection attempt (a fake closing tag plus "promise
 €25"). Every probe runs as a regression test.

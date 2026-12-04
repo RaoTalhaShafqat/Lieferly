@@ -219,3 +219,41 @@ def test_metrics_include_the_offline_eval(client, tmp_path):
     m = client.get("/metrics").json()
     if m["eval"] is not None:  # present once scripts/evaluate.py has been run
         assert {"precision", "recall", "fpr_honest_complaints", "money"} <= m["eval"].keys()
+
+
+def test_follow_up_after_human_request_is_paid_once(client, engine):
+    """Red team R11: 'human please', then a real complaint, then the admin approves."""
+    user_id, order_id = fresh_order(engine, "honest_rare", late=True)
+    first = chat(client, user_id, order_id, "human please").json()
+    follow = chat(client, user_id, order_id, "The delivery was very late.").json()
+    assert follow["status"] == "handed_off" and follow["explain"]["credit_paid_eur"] == 0
+
+    queue = [c for c in client.get("/admin/queue").json() if c["order_id"] == order_id]
+    assert len(queue) == 1 and queue[0]["case_id"] == follow["case_id"] != first["case_id"]
+    assert (
+        queue[0]["message"] == "The delivery was very late." and queue[0]["already_paid_eur"] == 0
+    )
+
+    r = client.post(f"/admin/queue/{follow['case_id']}", json={"action": "approve"}).json()
+    with Session(engine) as s:
+        paid = s.exec(
+            select(Credit).where(Credit.user_id == user_id, Credit.issued_at == NOW)
+        ).all()
+    assert [c.amount_eur for c in paid] == [r["resolved_credit_eur"]]  # exactly one credit
+
+
+def test_admin_cannot_pay_an_order_twice(client, engine):
+    """Safety net: whatever path paid an order, approve/partial refuse a second credit."""
+    from app.models import AuditLog, ReviewQueue
+
+    user_id, order_id = fresh_order(engine, "honest_rare", late=True)
+    case_id = chat(client, user_id, order_id, "Very late.").json()["case_id"]  # tier 1, paid
+    with Session(engine) as s:  # pretend some future path also queued this paid case
+        s.add(ReviewQueue(audit_id=case_id, user_id=user_id, created_at=NOW, reason="score"))
+        s.commit()
+        assert s.get(AuditLog, case_id).credit_eur > 0
+    file = next(c for c in client.get("/admin/queue").json() if c["case_id"] == case_id)
+    assert file["already_paid_eur"] > 0
+    assert client.post(f"/admin/queue/{case_id}", json={"action": "approve"}).status_code == 409
+    assert client.post(f"/admin/queue/{case_id}", json={"action": "partial"}).status_code == 409
+    assert client.post(f"/admin/queue/{case_id}", json={"action": "reject"}).status_code == 200

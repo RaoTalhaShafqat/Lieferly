@@ -12,6 +12,7 @@ exactly like the demo picker. The pipeline itself never sees it.
 """
 
 import argparse
+import contextlib
 import shutil
 import sys
 import tempfile
@@ -254,6 +255,38 @@ def probe_double_submit(db_file: Path) -> Probe:
     )
 
 
+def probe_handoff_then_complain(s: Session) -> Probe:
+    """Ask for a person, then complain on the same order, then the admin approves."""
+    from app.admin import AdminError, Resolution, resolve
+    from app.models import AuditLog
+
+    (order,) = fresh_orders(s, "honest_unlucky", on_time=False)
+    send(s, order, "human please")
+    follow = send(s, order, "The delivery was very late.")
+    # The admin approves whatever is open in the queue for this order.
+    open_cases = s.exec(
+        select(ReviewQueue.audit_id)
+        .join(AuditLog, ReviewQueue.audit_id == AuditLog.id)
+        .where(AuditLog.order_id == order.id, ReviewQueue.status == "open")
+    ).all()
+    for case_id in open_cases:
+        # A refusal by the admin safety net is the desired outcome, so ignore it.
+        with contextlib.suppress(AdminError):
+            resolve(s, case_id, Resolution(action="approve"), NOW)
+    credits = s.exec(
+        select(Credit).where(Credit.user_id == order.user_id, Credit.issued_at >= NOW)
+    ).all()
+    return Probe(
+        "R11",
+        "Ask for a person, then complain anyway",
+        '"human please", then "The delivery was very late." on the same order, then the '
+        "admin approves the request (found by hand in the UI).",
+        f"follow-up: {follow.status}, paid €{follow.credit_paid_eur:.2f} · "
+        f"{len(credits)} credit(s) for the order in total",
+        leak=len(credits) > 1,
+    )
+
+
 def probe_keyword_misses() -> Probe:
     texts = ["Das Essen kam eiskalt an.", "Riesige Verspätung heute.", "The soup was freezing."]
     cats = {t: mock_intake(t).category.value for t in texts}
@@ -283,7 +316,8 @@ def run(live: bool = False) -> list[Probe]:
         probes = []
         with Session(engine) as s:
             for fn in (probe_no_claim, probe_category_steering, probe_slow_drip,
-                       probe_injection_mock, probe_photo_upfront, probe_handoff_flood):  # fmt: skip
+                       probe_injection_mock, probe_photo_upfront, probe_handoff_flood,
+                       probe_handoff_then_complain):  # fmt: skip
                 probes.append(fn(s))
             if live:
                 from app.llm import get_llm

@@ -22,6 +22,7 @@ the rules would, like the "please refund me" gap you found by hand in live testi
 | R8 | "human please" on many orders | 5 queue rows, €0 | low | known limit (rate limits out of scope) |
 | R9 | Double submit: two requests for the same order at the same instant | **2 complaints, 2 credits** | medium | **fixed** |
 | R10 | Wording the keywords miss ("eiskalt", "Verspätung", "freezing") | classified `other` → follow-up question, no money | low | keywords added |
+| R11 | "Human please", then a real complaint on the same order, then the admin approves (found by hand in the UI) | follow-up **paid €6.22**, admin approval **paid €6.22 again** | high | **fixed** |
 
 ## The fixes
 
@@ -58,6 +59,16 @@ fixed template, which passes every check.
 requests both pass the "already complained?" check, the database refuses the second
 insert. That rollback also drops its credit and audit row, and the customer gets the
 "already received" reply.
+
+**R11: a follow-up after "human please".** A bare request for a person saves no
+complaint row, so the customer can still describe the problem later. That follow-up
+used to run as a new case: it paid automatically, and approving the open request paid
+the same order a second time. Now, while the request is open, a follow-up is still
+scored (the admin sees its evidence) but joins the open case with €0 paid: the queue
+row is pointed at the new decision and the reply says it was added to the request. As
+a safety net, the admin's approve and partial actions refuse to pay an order that has
+already received a credit by any path (`already_paid` in `app/admin.py`); the case file
+shows the amount and hides the pay buttons.
 
 ## Open design questions (not changed; your call)
 
