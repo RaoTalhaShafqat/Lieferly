@@ -1,0 +1,446 @@
+<title>Lieferly Triage White Paper</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+/* Layout: a single paper-width column like a printed technical report; figures and tables sit in the flow and scroll sideways on their own when narrow. */
+:root {
+  --bg: #f5f7f9;
+  --paper: #ffffff;
+  --ink: #18212b;
+  --muted: #586472;
+  --rule: #d6dde4;
+  --accent: #23518a;        /* ink blue: the money boundary, the operating point */
+  --accent-soft: #e2ebf6;
+  --model: #8a5a00;         /* steps where a language model writes */
+  --model-soft: #fbf0d9;
+  --honest: #5f8f75;
+  --abuser: #b0463c;
+  --code-bg: #eef2f6;
+  --font-display: "IBM Plex Serif", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --paper: #151c24; --ink: #e2e8ee; --muted: #9aa7b4; --rule: #2a3542;
+    --accent: #8db4e6; --accent-soft: #1b2b40; --model: #e5b85c; --model-soft: #33270f;
+    --honest: #86c3a0; --abuser: #ee8a80; --code-bg: #1b232d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --paper: #151c24; --ink: #e2e8ee; --muted: #9aa7b4; --rule: #2a3542;
+  --accent: #8db4e6; --accent-soft: #1b2b40; --model: #e5b85c; --model-soft: #33270f;
+  --honest: #86c3a0; --abuser: #ee8a80; --code-bg: #1b232d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 16px; line-height: 1.65; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2rem 4rem;
+}
+article { max-width: 820px; margin: 0 auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: clamp(1.4rem, 5vw, 3.5rem); }
+header.title { border-bottom: 2px solid var(--ink); padding-bottom: 1.4rem; margin-bottom: 1.6rem; }
+.kicker { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.6rem; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.22; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 4.2vw, 2.5rem); margin: 0 0 0.6rem; letter-spacing: -0.01em; }
+.byline { color: var(--muted); font-size: 0.92rem; margin: 0; }
+.abstract { background: var(--accent-soft); border-radius: 4px; padding: 1rem 1.2rem; margin: 0 0 2rem; font-size: 0.95rem; }
+.abstract b { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.3rem; font-weight: 500; }
+.abstract p { margin: 0; }
+h2 { font-size: 1.4rem; margin: 2.6rem 0 0.8rem; padding-top: 0.4rem; border-top: 1px solid var(--rule); }
+h2 .n { font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); font-weight: 500; margin-right: 0.55rem; vertical-align: 0.15em; }
+h3 { font-size: 1.08rem; margin: 1.8rem 0 0.5rem; }
+p, ul, ol { max-width: 68ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.3rem; }
+strong { font-weight: 600; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 0.05em 0.35em; border-radius: 3px; overflow-wrap: anywhere; }
+.eq { font-family: var(--font-mono); font-size: 0.9rem; background: var(--code-bg); border-left: 3px solid var(--accent); padding: 0.7rem 1rem; margin: 0 0 1.2rem; overflow-x: auto; white-space: pre; line-height: 1.6; }
+.table-wrap { overflow-x: auto; margin: 0 0 1.4rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+caption { caption-side: top; text-align: left; font-size: 0.82rem; color: var(--muted); padding-bottom: 0.4rem; }
+th, td { text-align: left; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; font-size: 0.8rem; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 0.84rem; white-space: nowrap; }
+tr.pick td { background: var(--accent-soft); }
+figure { margin: 1.6rem 0 1.8rem; }
+figure .scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 560px; color: var(--ink); font-family: var(--font-body); }
+figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 0.6rem; max-width: 68ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+/* SVG parts, coloured from the page tokens so both themes work */
+svg .box { fill: var(--paper); stroke: currentColor; stroke-width: 1.2; }
+svg .box-model { fill: var(--model-soft); stroke: var(--model); stroke-width: 1.2; }
+svg .box-code { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+svg .boundary { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .t { fill: currentColor; font-size: 12.5px; }
+svg .tb { fill: currentColor; font-size: 12.5px; font-weight: 600; }
+svg .ts { fill: var(--muted); font-size: 11px; }
+svg .tm { fill: var(--model); font-size: 10.5px; font-family: var(--font-mono); }
+svg .tc { fill: var(--accent); font-size: 10.5px; font-family: var(--font-mono); }
+svg .edge { stroke: currentColor; stroke-width: 1.2; fill: none; }
+svg .lbl { fill: var(--muted); font-size: 11px; }
+svg .num { fill: currentColor; font-size: 10px; font-family: var(--font-mono); }
+svg .grid { stroke: var(--rule); stroke-width: 1; }
+svg .axis { stroke: currentColor; stroke-width: 1; }
+svg .curve { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+svg .chance { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+svg .mark { fill: var(--accent); }
+svg .bar-h { fill: var(--honest); }
+svg .bar-a { fill: var(--abuser); }
+svg .thr { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+svg .thr-t { fill: var(--accent); font-size: 10.5px; font-family: var(--font-mono); }
+svg .cell-ok { fill: var(--accent-soft); stroke: var(--accent); }
+svg .cell-bad { fill: var(--paper); stroke: var(--abuser); }
+svg .big { fill: currentColor; font-size: 26px; font-family: var(--font-display); font-weight: 600; }
+svg .arrowhead { fill: currentColor; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem 1.6rem; }
+.cols > * { min-width: 0; }
+.note { font-size: 0.85rem; color: var(--muted); }
+.term { font-weight: 600; }
+footer { margin-top: 2.6rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: 0.82rem; color: var(--muted); }
+</style>
+
+<article>
+<header class="title">
+  <p class="kicker">White paper · Lieferly support triage</p>
+  <h1>Checking refund claims before paying them: a rules-first multi-agent pipeline</h1>
+  <p class="byline">Portfolio project · fictional brand, synthetic data · December 2026 · code at commit <code>b827479</code></p>
+</header>
+
+<div class="abstract">
+  <b>Abstract</b>
+  <p>Food-delivery support bots often pay a goodwill credit for every "my food was cold". Lieferly checks each claim against the order's delivery timeline and the customer's history before deciding. Language models classify the message and write the reply; a deterministic, weighted scorecard decides the money. Replaying 1,140 synthetic complaints with no look-ahead, the system flags no honest complaint for review (false-positive rate 0.0%, 0.2% on a held-out dataset), still pays 87.5% of honest complaints instantly, and pays 46% less in credits than an "always pay 30%" policy. The risk score separates abusers' complaints from honest ones with a ROC AUC of 0.936. A red-team exercise found five ways to extract money; all were fixed or reduced, and each is now a regression test.</p>
+</div>
+
+<h2><span class="n">1</span>Problem and design principles</h2>
+<p>Most complaints are genuine, so refusing refunds is the wrong goal. The system has to keep instant compensation for honest customers while noticing patterns such as the same claim, worded the same way, on orders that arrived on time. Three principles shape every part of the design:</p>
+<ol>
+  <li><strong>Models write words; code decides money.</strong> A language model may misread a message or be manipulated by it. So no model output ever sets a euro amount. Only <code>app/rules/engine.py</code> does, and even the human admin chooses an action whose amount the engine computes.</li>
+  <li><strong>Verify, never accuse.</strong> A suspicious claim gets a photo request or a colleague's review, not a refusal. Customer-facing text never uses the words fraud or abuse, and nothing restricts an account automatically (GDPR Art. 22; platform terms §II.2.5).</li>
+  <li><strong>Every decision is explainable and replayable.</strong> Each decision stores its inputs, points per feature, reasons and cited policy clauses. The same inputs always give the same output, which is what makes offline evaluation possible.</li>
+</ol>
+
+<h2><span class="n">2</span>Architecture</h2>
+<p>The pipeline is a fixed sequence written in plain Python. No model chooses the next step: "agent" here means a component with one job and typed (pydantic) inputs and outputs, some of which call a model. Figure 1 shows the steps and, more importantly, the money boundary. The only model output that enters it is the complaint category, one value from a fixed list of six, and the delivery evidence then checks that category against the order data. No model text, number or instruction gets in.</p>
+
+<figure>
+  <div class="scroll">
+  <svg viewBox="0 0 760 330" role="img" aria-label="Pipeline: intake, evidence, risk and policy feed the rules engine and routing, which sit inside a money boundary; response and save follow; models are used only outside the boundary.">
+    <defs>
+      <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+    </defs>
+    <!-- input -->
+    <rect x="10" y="30" width="110" height="56" rx="4" class="box"/>
+    <text x="65" y="54" class="tb" text-anchor="middle">Customer</text>
+    <text x="65" y="72" class="ts" text-anchor="middle">message + order</text>
+    <!-- row 1: gatherers -->
+    <rect x="160" y="30" width="120" height="56" rx="4" class="box-model"/>
+    <text x="220" y="52" class="tb" text-anchor="middle">Intake</text>
+    <text x="220" y="70" class="tm" text-anchor="middle">model · category</text>
+    <rect x="300" y="30" width="120" height="56" rx="4" class="box-code"/>
+    <text x="360" y="52" class="tb" text-anchor="middle">Evidence</text>
+    <text x="360" y="70" class="tc" text-anchor="middle">code · timings</text>
+    <rect x="440" y="30" width="120" height="56" rx="4" class="box-code"/>
+    <text x="500" y="52" class="tb" text-anchor="middle">Risk</text>
+    <text x="500" y="70" class="tc" text-anchor="middle">code · 10 features</text>
+    <rect x="580" y="30" width="120" height="56" rx="4" class="box-model"/>
+    <text x="640" y="52" class="tb" text-anchor="middle">Policy</text>
+    <text x="640" y="70" class="tm" text-anchor="middle">TF-IDF + model</text>
+    <line x1="120" y1="58" x2="158" y2="58" class="edge" marker-end="url(#ah1)"/>
+    <line x1="280" y1="58" x2="298" y2="58" class="edge" marker-end="url(#ah1)"/>
+    <line x1="420" y1="58" x2="438" y2="58" class="edge" marker-end="url(#ah1)"/>
+    <line x1="560" y1="58" x2="578" y2="58" class="edge" marker-end="url(#ah1)"/>
+    <!-- money boundary -->
+    <rect x="150" y="128" width="420" height="92" rx="6" class="boundary"/>
+    <text x="160" y="146" class="tc">money boundary · only typed facts in, no € from a model</text>
+    <rect x="175" y="156" width="170" height="52" rx="4" class="box-code"/>
+    <text x="260" y="178" class="tb" text-anchor="middle">Rules engine</text>
+    <text x="260" y="196" class="tc" text-anchor="middle">score → tier → €</text>
+    <rect x="375" y="156" width="170" height="52" rx="4" class="box-code"/>
+    <text x="460" y="178" class="tb" text-anchor="middle">Routing</text>
+    <text x="460" y="196" class="tc" text-anchor="middle">can only lower € to 0</text>
+    <line x1="345" y1="182" x2="373" y2="182" class="edge" marker-end="url(#ah1)"/>
+    <!-- feeds into engine -->
+    <path d="M220,86 L220,120 L230,120 L230,154" class="edge" marker-end="url(#ah1)"/>
+    <text x="226" y="110" class="ts">category</text>
+    <path d="M360,86 L360,110 L300,110 L300,154" class="edge" marker-end="url(#ah1)"/>
+    <text x="305" y="104" class="ts">EvidenceReport</text>
+    <path d="M500,86 L500,110 L330,110 L330,154" class="edge" marker-end="url(#ah1)"/>
+    <text x="440" y="104" class="ts">RiskFeatures</text>
+    <!-- after -->
+    <rect x="600" y="156" width="140" height="52" rx="4" class="box-model"/>
+    <text x="670" y="178" class="tb" text-anchor="middle">Response</text>
+    <text x="670" y="196" class="tm" text-anchor="middle">model + code checks</text>
+    <line x1="545" y1="182" x2="598" y2="182" class="edge" marker-end="url(#ah1)"/>
+    <text x="551" y="174" class="ts">tier, €</text>
+    <path d="M640,86 L640,120 L690,120 L690,154" class="edge" marker-end="url(#ah1)"/>
+    <text x="646" y="114" class="ts">clause ids</text>
+    <!-- storage -->
+    <rect x="175" y="260" width="370" height="52" rx="4" class="box"/>
+    <text x="360" y="282" class="tb" text-anchor="middle">SQLite · one transaction</text>
+    <text x="360" y="300" class="ts" text-anchor="middle">complaint · credit · audit_log · review_queue</text>
+    <line x1="460" y1="208" x2="460" y2="258" class="edge" marker-end="url(#ah1)"/>
+    <text x="466" y="238" class="ts">save</text>
+    <rect x="600" y="260" width="140" height="52" rx="4" class="box"/>
+    <text x="670" y="282" class="tb" text-anchor="middle">Admin queue</text>
+    <text x="670" y="300" class="ts" text-anchor="middle">picks action, not €</text>
+    <line x1="545" y1="286" x2="598" y2="286" class="edge" marker-end="url(#ah1)"/>
+    <text x="552" y="278" class="ts">tier 4 etc.</text>
+  </svg>
+  </div>
+  <figcaption><b>Figure 1.</b> One complaint's path. Amber steps call a language model; blue steps are deterministic code. The engine receives only typed facts (category, delivery evidence, history features); the reply writer receives only the decided tier and amount, never the score, so it cannot leak or change them.</figcaption>
+</figure>
+
+<p>Each model step has a deterministic twin. With <code>LLM_MODE=mock</code>, intake uses keyword rules, policy uses a fixed clause table and the reply uses templates, so tests and evaluation run offline and free. In live mode a failed or refused model call falls back to the twin, and the audit log records <code>live</code>, <code>mock</code> or <code>fallback</code> per step. The reply is checked in code before sending: it is replaced by a template if it contains a forbidden word, a euro amount different from the engine's, or a money promise such as "full refund" or "ten euros".</p>
+
+<h2><span class="n">3</span>Workflow: from score to outcome</h2>
+<p>The engine produces a <strong>score</strong> from 0 to 100 and maps it to a <strong>tier</strong> with fixed thresholds: below 30 is tier 1 (30% credit, at most €10), 30–55 is tier 2 (photo request, €0 for now), 55–75 is tier 3 (10% goodwill credit) and 75 or more is tier 4 (a colleague reviews, €0 for now). Routing then applies a short list of checks in a fixed order. Each one can only lower the automatic payout to zero.</p>
+
+<figure>
+  <div class="scroll">
+  <svg viewBox="0 0 760 250" role="img" aria-label="Routing checks in order: asked for a person, tier 4, no problem named, unverifiable repeat claim, otherwise the engine's tier pays.">
+    <defs>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+    </defs>
+    <rect x="10" y="20" width="120" height="50" rx="4" class="box-code"/>
+    <text x="70" y="42" class="tb" text-anchor="middle">Engine</text>
+    <text x="70" y="59" class="tc" text-anchor="middle">score, tier</text>
+    <!-- checks -->
+    <g>
+      <rect x="160" y="20" width="130" height="50" rx="4" class="box"/>
+      <text x="225" y="41" class="t" text-anchor="middle">Asked for</text>
+      <text x="225" y="57" class="t" text-anchor="middle">a person?</text>
+      <rect x="310" y="20" width="130" height="50" rx="4" class="box"/>
+      <text x="375" y="41" class="t" text-anchor="middle">Tier 4?</text>
+      <text x="375" y="57" class="ts" text-anchor="middle">score ≥ 75</text>
+      <rect x="460" y="20" width="130" height="50" rx="4" class="box"/>
+      <text x="525" y="41" class="t" text-anchor="middle">No problem</text>
+      <text x="525" y="57" class="t" text-anchor="middle">named?</text>
+      <rect x="610" y="20" width="140" height="50" rx="4" class="box"/>
+      <text x="680" y="41" class="t" text-anchor="middle">Unverifiable</text>
+      <text x="680" y="57" class="t" text-anchor="middle">repeat claim?</text>
+    </g>
+    <line x1="130" y1="45" x2="158" y2="45" class="edge" marker-end="url(#ah2)"/>
+    <line x1="290" y1="45" x2="308" y2="45" class="edge" marker-end="url(#ah2)"/>
+    <text x="299" y="38" class="ts" text-anchor="middle">no</text>
+    <line x1="440" y1="45" x2="458" y2="45" class="edge" marker-end="url(#ah2)"/>
+    <text x="449" y="38" class="ts" text-anchor="middle">no</text>
+    <line x1="590" y1="45" x2="608" y2="45" class="edge" marker-end="url(#ah2)"/>
+    <text x="599" y="38" class="ts" text-anchor="middle">no</text>
+    <!-- yes branches -->
+    <line x1="225" y1="70" x2="225" y2="118" class="edge" marker-end="url(#ah2)"/>
+    <text x="231" y="98" class="ts">yes</text>
+    <line x1="375" y1="70" x2="375" y2="118" class="edge" marker-end="url(#ah2)"/>
+    <text x="381" y="98" class="ts">yes</text>
+    <line x1="525" y1="70" x2="525" y2="118" class="edge" marker-end="url(#ah2)"/>
+    <text x="531" y="98" class="ts">yes</text>
+    <line x1="680" y1="70" x2="680" y2="118" class="edge" marker-end="url(#ah2)"/>
+    <text x="686" y="98" class="ts">yes</text>
+    <rect x="160" y="120" width="130" height="62" rx="4" class="box-code"/>
+    <text x="225" y="141" class="tb" text-anchor="middle">handed_off</text>
+    <text x="225" y="158" class="ts" text-anchor="middle">queue, €0 now</text>
+    <text x="225" y="173" class="ts" text-anchor="middle">full case file</text>
+    <rect x="310" y="120" width="130" height="62" rx="4" class="box-code"/>
+    <text x="375" y="141" class="tb" text-anchor="middle">human review</text>
+    <text x="375" y="158" class="ts" text-anchor="middle">queue, €0 now</text>
+    <rect x="460" y="120" width="130" height="62" rx="4" class="box-code"/>
+    <text x="525" y="141" class="tb" text-anchor="middle">needs_details</text>
+    <text x="525" y="158" class="ts" text-anchor="middle">"what went wrong?"</text>
+    <text x="525" y="173" class="ts" text-anchor="middle">2nd time → queue</text>
+    <rect x="610" y="120" width="140" height="62" rx="4" class="box-code"/>
+    <text x="680" y="141" class="tb" text-anchor="middle">tier 1 → tier 2</text>
+    <text x="680" y="158" class="ts" text-anchor="middle">photo first</text>
+    <!-- no on last -->
+    <path d="M750,45 L756,45 L756,215 L600,215" class="edge" marker-end="url(#ah2)"/>
+    <text x="700" y="208" class="ts" text-anchor="middle">no</text>
+    <rect x="420" y="196" width="178" height="40" rx="4" class="box"/>
+    <text x="509" y="221" class="tb" text-anchor="middle">engine's tier pays</text>
+  </svg>
+  </div>
+  <figcaption><b>Figure 2.</b> Routing after the engine, checked left to right. "No problem named" means the message classifies as <code>other</code> (for example "please refund me"). An "unverifiable repeat claim" is a missing, wrong or damaged item from a customer with an earlier complaint in 90 days and a score of at least 15, because delivery timings cannot disprove those categories.</figcaption>
+</figure>
+
+<p>Everything for one decision is written in a single database transaction: the complaint, any credit, one <code>audit_log</code> row and, when a person must decide, a <code>review_queue</code> row. A <code>UNIQUE</code> index on <code>complaints.order_id</code> makes the database itself refuse a second complaint for the same order, which closes a race where two simultaneous requests both passed the "already complained?" check.</p>
+
+<h2><span class="n">4</span>Features and the scoring model</h2>
+<p>The engine is a <span class="term">weighted additive scorecard</span>, the same family of model as classic credit scoring. Each feature is turned into points by a <span class="term">piecewise-linear ramp</span> and the points are summed:</p>
+<div class="eq">ramp(x; start, full) = clamp( (x − start) / (full − start), 0, 1 )
+points_f            = weight_f × ramp(x_f; start_f, full_f)
+score               = clamp( Σ_f points_f, 0, 100 )</div>
+<p>A ramp gives no points below <code>start</code>, full weight beyond <code>full</code>, and a straight line in between; with <code>start &gt; full</code> it runs backwards, so newer accounts score higher. Unlike a logistic regression, there is no fitted intercept and the score is <strong>not a probability</strong>: it is a ranking that the tier thresholds cut into actions. Its advantage is that every point can be explained in one sentence.</p>
+
+<div class="table-wrap"><table>
+<caption>Table 1. Features, weights and ramps (<code>config/risk_weights.yaml</code>). All features use only data strictly before the complaint time.</caption>
+<tr><th>Feature</th><th>How it is computed</th><th class="r">Weight</th><th class="r">Ramp</th></tr>
+<tr><td>claim contradicted</td><td>cold/late claim, but delivered within 5 min of the estimate, food waited ≤ 10 min for pickup, detour ratio ≤ 1.3</td><td class="r">40</td><td class="r">0 → 1</td></tr>
+<tr><td>complaint rate</td><td>complaints ÷ orders, last 90 days</td><td class="r">20</td><td class="r">0.15 → 0.5</td></tr>
+<tr><td>same-category streak</td><td>run of identical categories ending with this claim</td><td class="r">15</td><td class="r">1 → 4</td></tr>
+<tr><td>text similarity</td><td>highest TF-IDF cosine similarity with the customer's past complaints</td><td class="r">15</td><td class="r">0.5 → 0.9</td></tr>
+<tr><td>shared device / payment</td><td>linked to an account that is flagged by behaviour (≥ 3 complaints, ≥ 30% rate)</td><td class="r">15</td><td class="r">0 → 1</td></tr>
+<tr><td>complaints, 30 days</td><td>earlier complaints in the last 30 days</td><td class="r">10</td><td class="r">1 → 4</td></tr>
+<tr><td>credit-to-spend ratio</td><td>credits received ÷ money spent, last 90 days</td><td class="r">10</td><td class="r">0.05 → 0.2</td></tr>
+<tr><td>cohort z-score</td><td>complaint rate in standard deviations above customers with a similar order count</td><td class="r">5</td><td class="r">1 → 3</td></tr>
+<tr><td>account age</td><td>days since sign-up (reversed: newer is riskier)</td><td class="r">5</td><td class="r">60 → 7</td></tr>
+</table></div>
+
+<p>Three features use standard data-science tools. <span class="term">TF-IDF</span> (term frequency × inverse document frequency) turns each message into a vector where words common in this customer's messages but rare overall weigh most; the <span class="term">cosine similarity</span> of two vectors is near 1 for copy-pasted complaints and near 0 for different wording. The <span class="term">z-score</span>, (x − μ) / σ, compares a customer with a peer group instead of everyone, so a heavy orderer is not punished for complaining more often in absolute terms. The <span class="term">no look-ahead</span> rule (only history before the complaint) prevents <span class="term">data leakage</span>: a feature must not know anything that wasn't known at decision time.</p>
+
+<p><strong>Worked example.</strong> In live testing, customer 52 wrote "Please refund me" on an on-time order. Their history gave a complaint rate of 0.30 (20 × 0.15/0.35 = 8.6 points), 3 complaints in 30 days (10 × 2/3 = 6.7) and a credit ratio of 0.09 (10 × 0.04/0.15 = 2.7): score <strong>17.9</strong>, tier 1. Because the message names no problem, "claim contradicted" could not fire, and the old system paid 30%. Routing now asks what went wrong instead; a follow-up "it was late" on that on-time order adds the 40 contradiction points.</p>
+
+<h2><span class="n">5</span>Data</h2>
+<p>All data is synthetic (<code>scripts/generate_data.py</code>, fixed seed): 500 customers, 8,520 orders and 1,140 complaints over six months, with delivery timelines, weather and shared devices. Customers belong to five <span class="term">personas</span>: honest-rare (70%), honest-unlucky (15%, many genuinely bad orders), opportunist (8%), serial abuser (5%) and ring (2%, accounts sharing devices). The persona and an <code>is_abuser</code> flag are <span class="term">ground-truth labels</span>; they are read only by the evaluation script, never by the pipeline.</p>
+<p>Note the <span class="term">base rate</span>. Abusers are 15% of customers but file <strong>47.5%</strong> of complaints (541 of 1,140), because they complain far more often. Which population a metric is computed over, complaints or customers, changes its value a lot, so the evaluation reports both.</p>
+
+<h2><span class="n">6</span>Evaluation method</h2>
+<p><code>scripts/evaluate.py</code> replays every complaint in time order through the same functions the chat uses (intake, evidence, features, engine, routing), without writing to the database or calling a model. It asks one question per complaint: <em>had this arrived through the chat, what would the system have done?</em> A complaint counts as <strong>flagged</strong> (a positive prediction) when it reaches tier 4; the positive <em>class</em> is a complaint from an abuser.</p>
+
+<h3>The confusion matrix</h3>
+<figure>
+  <div class="scroll">
+  <svg viewBox="0 0 640 250" role="img" aria-label="Confusion matrix for 1,140 complaints: 240 true positives, 301 false negatives, 0 false positives, 599 true negatives.">
+    <text x="330" y="22" class="tb" text-anchor="middle">Predicted</text>
+    <text x="250" y="44" class="t" text-anchor="middle">flagged (tier 4)</text>
+    <text x="410" y="44" class="t" text-anchor="middle">not flagged</text>
+    <text x="40" y="150" class="tb" text-anchor="middle" transform="rotate(-90 40 150)">Actual</text>
+    <text x="150" y="98" class="t" text-anchor="end">abuser's</text>
+    <text x="150" y="114" class="t" text-anchor="end">complaint</text>
+    <text x="150" y="188" class="t" text-anchor="end">honest</text>
+    <text x="150" y="204" class="t" text-anchor="end">complaint</text>
+    <rect x="170" y="56" width="160" height="84" class="cell-ok"/>
+    <text x="250" y="96" class="big" text-anchor="middle">240</text>
+    <text x="250" y="122" class="ts" text-anchor="middle">TP · caught</text>
+    <rect x="330" y="56" width="160" height="84" class="cell-bad"/>
+    <text x="410" y="96" class="big" text-anchor="middle">301</text>
+    <text x="410" y="122" class="ts" text-anchor="middle">FN · missed</text>
+    <rect x="170" y="140" width="160" height="84" class="cell-bad"/>
+    <text x="250" y="180" class="big" text-anchor="middle">0</text>
+    <text x="250" y="206" class="ts" text-anchor="middle">FP · wrongly flagged</text>
+    <rect x="330" y="140" width="160" height="84" class="cell-ok"/>
+    <text x="410" y="180" class="big" text-anchor="middle">599</text>
+    <text x="410" y="206" class="ts" text-anchor="middle">TN · left alone</text>
+    <text x="510" y="96" class="ts">541 abusers'</text>
+    <text x="510" y="180" class="ts">599 honest</text>
+    <text x="250" y="244" class="ts" text-anchor="middle">240 flagged</text>
+    <text x="410" y="244" class="ts" text-anchor="middle">900 not flagged</text>
+  </svg>
+  </div>
+  <figcaption><b>Figure 3.</b> Confusion matrix, seed-42 data, final weights. Row totals are the actual classes, column totals the predictions. The held-out seed-7 data gives TP 224, FN 298, FP 1, TN 579.</figcaption>
+</figure>
+
+<p>Every standard classification metric is a ratio of these four cells:</p>
+<div class="table-wrap"><table>
+<caption>Table 2. Metrics derived from Figure 3.</caption>
+<tr><th>Metric</th><th>Formula</th><th class="r">Value</th><th>Plain meaning</th></tr>
+<tr><td>Precision</td><td>TP / (TP + FP)</td><td class="r">100%</td><td>When we flag, we are right</td></tr>
+<tr><td>Recall (sensitivity, TPR)</td><td>TP / (TP + FN)</td><td class="r">44.4%</td><td>Share of abusers' complaints flagged</td></tr>
+<tr><td>False-positive rate</td><td>FP / (FP + TN)</td><td class="r">0.0%</td><td>Honest complaints wrongly flagged</td></tr>
+<tr><td>Specificity (TNR)</td><td>TN / (TN + FP)</td><td class="r">100%</td><td>Honest complaints left alone</td></tr>
+<tr><td>F1 score</td><td>2 · P · R / (P + R)</td><td class="r">0.615</td><td>Harmonic mean of precision and recall</td></tr>
+<tr><td>Accuracy</td><td>(TP + TN) / all</td><td class="r">73.6%</td><td>Share of all complaints classified right</td></tr>
+</table></div>
+<p>Accuracy is the least useful number here. A system that flagged nobody would still score 52.5% accuracy (the honest share), and accuracy treats a missed abuser and a wrongly accused honest customer as equally bad. They are not. So the SPEC sets targets on the costly error instead: a false-positive rate under 3%, and more than 85% of honest complaints paid instantly.</p>
+
+<h3>Threshold, trade-off and ROC</h3>
+<p>Tier 4 is just a cut-off on the score. Moving it trades recall against false positives. Figure 4 shows why the cut-off sits where it does: honest complaints pile up near zero, abusers' complaints spread across the whole range, and the bump at 40–49 is the 40-point contradiction feature acting alone.</p>
+
+<figure>
+  <div class="scroll">
+  <svg viewBox="0 0 640 290" role="img" aria-label="Histogram of scores: 477 honest complaints score under 10 and none score 60 or more; abusers' complaints spread up to 100, with 165 in the top bucket.">
+    <line x1="50" y1="230" x2="610" y2="230" class="axis"/>
+    <line x1="50" y1="40" x2="610" y2="40" class="grid"/>
+    <line x1="50" y1="135" x2="610" y2="135" class="grid"/>
+    <text x="44" y="234" class="lbl" text-anchor="end">0</text>
+    <text x="44" y="139" class="lbl" text-anchor="end">240</text>
+    <text x="44" y="44" class="lbl" text-anchor="end">480</text>
+    <rect x="56" y="41.2" width="21" height="188.8" class="bar-h"/><rect x="79" y="211.4" width="21" height="18.6" class="bar-a"/><text x="66.5" y="37.2" class="num" text-anchor="middle">477</text><text x="89.5" y="207.4" class="num" text-anchor="middle">47</text><text x="78" y="246" class="lbl" text-anchor="middle">0–9</text><rect x="112" y="212.6" width="21" height="17.4" class="bar-h"/><rect x="135" y="223.7" width="21" height="6.3" class="bar-a"/><text x="122.5" y="208.6" class="num" text-anchor="middle">44</text><text x="145.5" y="219.7" class="num" text-anchor="middle">16</text><text x="134" y="246" class="lbl" text-anchor="middle">10–19</text><rect x="168" y="223.3" width="21" height="6.7" class="bar-h"/><rect x="191" y="220.9" width="21" height="9.1" class="bar-a"/><text x="178.5" y="219.3" class="num" text-anchor="middle">17</text><text x="201.5" y="216.9" class="num" text-anchor="middle">23</text><text x="190" y="246" class="lbl" text-anchor="middle">20–29</text><rect x="224" y="228.0" width="21" height="2.0" class="bar-h"/><rect x="247" y="221.7" width="21" height="8.3" class="bar-a"/><text x="234.5" y="224.0" class="num" text-anchor="middle">5</text><text x="257.5" y="217.7" class="num" text-anchor="middle">21</text><text x="246" y="246" class="lbl" text-anchor="middle">30–39</text><rect x="280" y="209.0" width="21" height="21.0" class="bar-h"/><rect x="303" y="187.2" width="21" height="42.8" class="bar-a"/><text x="290.5" y="205.0" class="num" text-anchor="middle">53</text><text x="313.5" y="183.2" class="num" text-anchor="middle">108</text><text x="302" y="246" class="lbl" text-anchor="middle">40–49</text><rect x="336" y="228.8" width="21" height="1.2" class="bar-h"/><rect x="359" y="216.9" width="21" height="13.1" class="bar-a"/><text x="346.5" y="224.8" class="num" text-anchor="middle">3</text><text x="369.5" y="212.9" class="num" text-anchor="middle">33</text><text x="358" y="246" class="lbl" text-anchor="middle">50–59</text><rect x="392" y="230.0" width="21" height="0.0" class="bar-h"/><rect x="415" y="217.7" width="21" height="12.3" class="bar-a"/><text x="425.5" y="213.7" class="num" text-anchor="middle">31</text><text x="414" y="246" class="lbl" text-anchor="middle">60–69</text><rect x="448" y="230.0" width="21" height="0.0" class="bar-h"/><rect x="471" y="209.0" width="21" height="21.0" class="bar-a"/><text x="481.5" y="205.0" class="num" text-anchor="middle">53</text><text x="470" y="246" class="lbl" text-anchor="middle">70–79</text><rect x="504" y="230.0" width="21" height="0.0" class="bar-h"/><rect x="527" y="212.6" width="21" height="17.4" class="bar-a"/><text x="537.5" y="208.6" class="num" text-anchor="middle">44</text><text x="526" y="246" class="lbl" text-anchor="middle">80–89</text><rect x="560" y="230.0" width="21" height="0.0" class="bar-h"/><rect x="583" y="164.7" width="21" height="65.3" class="bar-a"/><text x="593.5" y="160.7" class="num" text-anchor="middle">165</text><text x="582" y="246" class="lbl" text-anchor="middle">90–100</text>
+    <line x1="218" y1="30" x2="218" y2="230" class="thr"/>
+    <text x="222" y="30" class="thr-t">30 · tier 2</text>
+    <line x1="358" y1="30" x2="358" y2="230" class="thr"/>
+    <text x="362" y="30" class="thr-t">55 · tier 3</text>
+    <line x1="470" y1="30" x2="470" y2="230" class="thr"/>
+    <text x="474" y="30" class="thr-t">75 · tier 4</text>
+    <text x="330" y="266" class="lbl" text-anchor="middle">risk score (bucket)</text>
+    <rect x="60" y="274" width="11" height="11" class="bar-h"/>
+    <text x="76" y="284" class="lbl">honest complaints</text>
+    <rect x="200" y="274" width="11" height="11" class="bar-a"/>
+    <text x="216" y="284" class="lbl">abusers' complaints</text>
+  </svg>
+  </div>
+  <figcaption><b>Figure 4.</b> Score distribution by true class, before routing (seed 42). The highest honest score is 58.9, so any tier-4 cut-off above 59 gives zero false positives on this data; the SPEC's 75 leaves a margin for data that differs from the generator.</figcaption>
+</figure>
+
+<div class="cols">
+<figure style="margin-top:0">
+  <svg viewBox="0 0 310 300" role="img" aria-label="ROC curve of the risk score with area under the curve 0.936; the operating point at score 75 has a false-positive rate of 0 and a true-positive rate of 0.44." style="min-width:0">
+    <rect x="50" y="20" width="240" height="240" fill="none" class="axis"/>
+    <line x1="50" y1="140" x2="290" y2="140" class="grid"/>
+    <line x1="170" y1="20" x2="170" y2="260" class="grid"/>
+    <line x1="50" y1="260" x2="290" y2="20" class="chance"/>
+    <polyline points="50.0,211.6 50.0,207.7 50.0,205.0 50.0,202.8 50.0,199.7 50.0,197.5 50.0,195.7 50.0,193.9 50.0,190.8 50.0,187.7 50.0,186.8 50.0,185.5 50.0,185.0 50.0,182.8 50.0,180.2 50.0,179.3 50.0,175.7 50.0,173.5 50.0,171.3 50.0,170.4 50.0,167.3 50.0,164.6 50.0,162.4 50.0,160.6 50.0,157.5 50.0,153.5 50.0,151.3 50.0,150.0 50.0,149.1 50.0,146.9 50.0,143.8 50.0,142.9 50.0,141.6 50.0,140.2 50.0,139.8 50.0,138.9 50.0,138.0 50.0,135.3 50.0,134.0 50.0,133.1 50.0,130.0 50.0,129.1 50.4,127.4 50.4,126.0 50.4,122.9 50.4,121.6 50.8,120.7 51.2,118.5 51.2,117.6 51.2,115.8 51.2,115.4 51.2,114.9 52.4,113.6 52.4,111.4 52.8,110.0 54.0,102.1 56.4,96.8 56.4,92.3 58.0,89.6 58.0,84.8 72.4,67.5 72.4,67.0 72.4,66.1 72.4,64.8 72.4,63.0 72.4,62.1 72.4,61.3 72.4,60.8 72.8,60.4 73.2,58.6 74.4,58.2 74.8,57.3 76.9,56.8 77.6,54.6 78.1,52.8 78.4,52.4 78.8,51.9 79.3,50.6 80.5,49.7 80.8,48.4 81.2,48.0 83.3,48.0 84.8,47.1 86.1,46.6 87.3,45.7 88.9,44.8 90.9,44.0 94.1,43.1 95.7,42.2 96.5,40.9 98.9,40.9 103.3,40.0 107.7,37.7 111.3,36.8 115.3,36.4 133.3,33.8 139.8,32.4 146.2,31.5 153.4,30.2 159.4,28.4 290.0,20.0" class="curve"/><circle cx="74.4" cy="58.2" r="4" class="mark"/><text x="83.4" y="72.2" class="lbl">score ≥ 30</text><circle cx="50.0" cy="153.5" r="4" class="mark"/><text x="59.0" y="147.5" class="lbl">score ≥ 75</text>
+    <text x="50" y="276" class="lbl" text-anchor="middle">0</text>
+    <text x="170" y="276" class="lbl" text-anchor="middle">0.5</text>
+    <text x="290" y="276" class="lbl" text-anchor="middle">1</text>
+    <text x="44" y="264" class="lbl" text-anchor="end">0</text>
+    <text x="44" y="144" class="lbl" text-anchor="end">0.5</text>
+    <text x="44" y="24" class="lbl" text-anchor="end">1</text>
+    <text x="170" y="294" class="lbl" text-anchor="middle">false-positive rate</text>
+    <text x="14" y="140" class="lbl" text-anchor="middle" transform="rotate(-90 14 140)">true-positive rate</text>
+    <text x="200" y="230" class="tc">AUC 0.936</text>
+  </svg>
+  <figcaption><b>Figure 5.</b> ROC curve of the raw score. The dashed diagonal is a coin toss (AUC 0.5).</figcaption>
+</figure>
+<div>
+<p>A <span class="term">ROC curve</span> plots the true-positive rate against the false-positive rate for every possible cut-off. The <span class="term">area under it (AUC)</span> is the probability that a randomly chosen abuser's complaint scores higher than a randomly chosen honest one: <strong>0.936</strong> here, computed exactly with the Mann-Whitney rank method. AUC measures how well the score <em>ranks</em>, independent of any threshold.</p>
+<p>The <span class="term">operating point</span> is the cut-off actually used. At 75 the system sits on the left edge: no false positives, 44% recall. Table 3 shows the alternatives.</p>
+</div>
+</div>
+
+<div class="table-wrap"><table>
+<caption>Table 3. Flagging at different score cut-offs (seed 42, raw score). Highlighted: the SPEC's tier-4 threshold.</caption>
+<tr><th class="r">Cut-off</th><th class="r">TP</th><th class="r">FP</th><th class="r">Precision</th><th class="r">Recall</th><th class="r">FPR</th><th class="r">F1</th></tr>
+<tr><td class="r">30</td><td class="r">455</td><td class="r">61</td><td class="r">88.2%</td><td class="r">84.1%</td><td class="r">10.2%</td><td class="r">0.861</td></tr>
+<tr><td class="r">50</td><td class="r">326</td><td class="r">3</td><td class="r">99.1%</td><td class="r">60.3%</td><td class="r">0.5%</td><td class="r">0.749</td></tr>
+<tr><td class="r">60</td><td class="r">293</td><td class="r">0</td><td class="r">100%</td><td class="r">54.2%</td><td class="r">0.0%</td><td class="r">0.703</td></tr>
+<tr class="pick"><td class="r">75</td><td class="r">240</td><td class="r">0</td><td class="r">100%</td><td class="r">44.4%</td><td class="r">0.0%</td><td class="r">0.615</td></tr>
+<tr><td class="r">90</td><td class="r">165</td><td class="r">0</td><td class="r">100%</td><td class="r">30.5%</td><td class="r">0.0%</td><td class="r">0.467</td></tr>
+</table></div>
+<p>F1 would pick 30, but F1 assumes both errors cost the same. Here a false positive delays an honest customer's money and sends them to a person, so the system deliberately operates at high precision. It also doesn't need recall from tier 4 alone: a missed abuser's complaint at a score of 30–75 still gets a photo request or 10% instead of 30%. That is a <span class="term">cost-sensitive</span> decision, and the money view below measures it.</p>
+
+<h2><span class="n">7</span>Results</h2>
+<div class="table-wrap"><table>
+<caption>Table 4. Headline results. Weights were tuned on seed 42; seed 7 is a fresh dataset the tuning never saw.</caption>
+<tr><th>Metric</th><th class="r">Seed 42</th><th class="r">Held-out seed 7</th><th>Target</th></tr>
+<tr><td>False-positive rate on honest complaints</td><td class="r">0.0%</td><td class="r">0.2%</td><td>&lt; 3% ✓</td></tr>
+<tr><td>Honest complaints paid instantly (tier 1)</td><td class="r">87.5%</td><td class="r">86.6%</td><td>&gt; 85% ✓</td></tr>
+<tr><td>Precision · recall</td><td class="r">100% · 44.4%</td><td class="r">99.6% · 42.9%</td><td></td></tr>
+<tr><td>Customers: abusers flagged at least once</td><td class="r">61.3%</td><td class="r">52.0%</td><td></td></tr>
+<tr><td>Customers: honest flagged at least once</td><td class="r">0.0%</td><td class="r">0.4%</td><td></td></tr>
+<tr><td>Credits paid vs "always 30%" (€9,026 baseline)</td><td class="r">€4,895 (−46%)</td><td class="r">€4,778 (−45%)</td><td></td></tr>
+<tr><td>… saving that came from abusers' complaints</td><td class="r">€3,529</td><td class="r">€3,329</td><td></td></tr>
+<tr><td>… withheld from honest complaints (worst case)</td><td class="r">€602</td><td class="r">€614</td><td></td></tr>
+</table></div>
+<p>The money rows are a simple <span class="term">cost matrix</span> view: euros paid per outcome rather than counts. "Withheld from honest" is a worst case, because the replay cannot simulate a photo arriving or a colleague approving a queued case. A 60-complaint sample classified by the live model matched the true category 60/60 times, as did the keyword fallback.</p>
+
+<h3>Generalisation: avoiding overfitting</h3>
+<p>Weights were chosen with a <span class="term">train/test split</span>: candidates explored on seed 42, judged on seed 7. An automatic grid search over five weights chose the maximum for every one. Raising all weights is equivalent to lowering every threshold, a setting that only works because synthetic honest customers are very clean; that is <span class="term">overfitting</span> to the generator. Instead two explainable changes were kept (contradiction 30 → 40, complaint rate 10 → 20), which raised held-out recall from 29.3% to 42.9% at a held-out FPR of 0.2%. Both datasets come from the same generator, so this tests overfitting to one random sample, not transfer to real customers.</p>
+
+<h2><span class="n">8</span>Adversarial robustness</h2>
+<p>A fraud model faces people who adapt to it: once a rule is known, behaviour shifts around it (Goodhart's law). So after the evaluation, ten scripted <span class="term">red-team probes</span> played customers who know the rules. Five extracted money: a message naming no problem was paid; a serial abuser blocked for "cold" was paid €7.22 for "missing item" (<span class="term">category steering</span>); a "missing item" claim every 31 days stayed under the windows; model replies could promise "ten euros" or "a full refund"; and two simultaneous requests created two credits. The fixes are the routing rules of Figure 2, stricter reply checks and the database constraint. The photo rule was itself checked against the evaluation: its first version dropped honest instant payment to 71.9%, so it was narrowed with a score condition (86.6%). A prompt-injection probe against the live model had no effect. Even a successful injection could only change the category, the one model output the engine uses, and category steering is exactly what the photo rule now covers. Every probe now runs as a regression test.</p>
+
+<h2><span class="n">9</span>Limitations and threats to validity</h2>
+<ul>
+  <li><strong>Synthetic data.</strong> Personas follow simple rules; real abuse is more varied, and the scores would need re-evaluation on real data before any weight is trusted.</li>
+  <li><strong>Feedback loop not simulated.</strong> Historical credits in the features come from the generator's always-30% policy, not from this system's decisions. A true counterfactual would need a simulation.</li>
+  <li><strong>Cold start.</strong> Complaints early in the six-month window have little history, so they look cleaner than they would in a long-running system.</li>
+  <li><strong>Residual leak.</strong> A clean account can still collect about three small credits for unverifiable claims before the photo rule applies.</li>
+  <li><strong>Open demo surface.</strong> There are no logins; a real deployment needs authentication and rate limits.</li>
+</ul>
+
+<footer>
+  Reproduce: <code>python scripts/generate_data.py --seed 42</code> · <code>python scripts/evaluate.py</code> · <code>python scripts/evaluate.py --seed 7 --out reports/heldout</code> · <code>python scripts/red_team.py</code>. Figures 4 and 5 and Table 3 use the raw score of each replayed complaint; Figure 3 and Tables 2 and 4 use the full decision path. Lieferly is a fictional brand and all data is synthetic.
+</footer>
+</article>
