@@ -230,7 +230,7 @@ html { scroll-behavior: smooth; }
   <div class="step"><div class="who code">2</div><h4>Evaluate</h4><p>Replay 1,140 complaints and measure.</p></div>
   <div class="step"><div class="who code">3</div><h4>Fix what it shows</h4><p>Missing intake keywords.</p></div>
   <div class="step"><div class="who code">4</div><h4>Tune</h4><p>Two weights, checked on held-out data.</p></div>
-  <div class="step engine"><div class="who code">5</div><h4>Attack</h4><p>10 red-team probes, 5 leaks.</p></div>
+  <div class="step engine"><div class="who code">5</div><h4>Attack</h4><p>11 red-team probes, 6 leaks (R11 added later).</p></div>
   <div class="step"><div class="who code">6</div><h4>Fix and re-measure</h4><p>Each fix checked against the evaluation.</p></div>
   <div class="step"><div class="who code">7</div><h4>Ship</h4><p>Docker, README, demo script.</p></div>
 </div>
@@ -361,6 +361,7 @@ LLM_MODE=live python scripts/evaluate.py --live-sample 60   <span class="c"># + 
 <tr><td>R8</td><td>"human please" on many orders</td><td>queue rows, €0</td><td>known limit</td></tr>
 <tr><td>R9</td><td>Two requests for one order at the same instant</td><td><strong>2 complaints, 2 credits</strong></td><td><span class="pill t1">fixed</span></td></tr>
 <tr><td>R10</td><td>"eiskalt", "Verspätung", "freezing"</td><td>asked what went wrong</td><td>keywords added</td></tr>
+<tr><td>R11</td><td>"human please", then a real complaint, then the admin approves (found by you, after this milestone)</td><td><strong>paid twice</strong></td><td><span class="pill t1">fixed</span> follow-up joins the case; chat locks</td></tr>
 </table></div>
 
 <h3>Fix for R2 and R3: the photo rule (<code>engine.py</code> line 52)</h3>
@@ -441,8 +442,8 @@ LLM_MODE=live python scripts/evaluate.py --live-sample 60   <span class="c"># + 
 <!-- 14 -->
 <h2 id="open"><span class="num">14</span>Open questions for you</h2>
 <ol>
-  <li><strong>Tier 3 pays instantly and tier 2 doesn't.</strong> A score of 55–75 gets 10% straight away; 30–55 gets nothing until a photo. More suspicious means paid sooner. Should tier 3 also ask for a photo?</li>
-  <li><strong>The slow drip</strong> still pays up to 3 small credits per clean account. Lowering <code>photo_if_score_at_least</code> closes it but costs honest customers. Use the explorer's photo-rule checkbox to feel the trade-off.</li>
+  <li><strong>Tier 3 pays instantly and tier 2 doesn't.</strong> A score of 55–75 gets 10% straight away; 30–55 gets nothing until a photo. More suspicious means paid sooner. Should tier 3 also ask for a photo? <strong>Decided (3 Dec): kept</strong> as the SPEC's goodwill gesture.</li>
+  <li><strong>The slow drip</strong> still pays up to 3 small credits per clean account. Lowering <code>photo_if_score_at_least</code> closes it but costs honest customers. Use the explorer's photo-rule checkbox to feel the trade-off. <strong>Decided (5 Dec): kept.</strong> Missing, wrong or damaged items are a third of honest complaints; sending all of them to a colleague would drop honest auto-approval from 87.5% to about 57%. A customer who wants more can ask for a person.</li>
   <li><strong>Logins</strong> for customers and admins are out of scope, but they're the first thing a real deployment needs.</li>
 </ol>
 

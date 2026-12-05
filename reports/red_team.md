@@ -68,7 +68,9 @@ scored (the admin sees its evidence) but joins the open case with €0 paid: the
 row is pointed at the new decision and the reply says it was added to the request. As
 a safety net, the admin's approve and partial actions refuse to pay an order that has
 already received a credit by any path (`already_paid` in `app/admin.py`); the case file
-shows the amount and hides the pay buttons.
+shows the amount and hides the pay buttons. The chat page also closes the message box
+for any order a colleague has (`with_colleague` in `/demo/users`), so the customer isn't
+invited to keep talking to the model about it.
 
 ## Open design questions (not changed; your call)
 
@@ -82,7 +84,11 @@ shows the amount and hides the pay buttons.
    authentication. Out of scope here and listed in SPEC §12.
 3. **R3 still pays up to 3 small credits per account** before the photo rule applies.
    Lowering `photo_if_score_at_least` closes this but costs honest customers (see the
-   table above).
+   table above). **Decided (5 Dec 2026): kept.** In seed 42, 199 of 599 honest
+   complaints (33%) are missing, wrong or damaged items. Sending every one to a
+   colleague would drop honest auto-approval from 87.5% to about 57%, and the point of
+   the pipeline is to automate the honest majority. A customer who thinks the credit is
+   too small can ask for a person.
 4. **Honest customers with fine orders.** 15% of honest_rare complaints are cold/late
    claims on orders the data says were fine, so they get a photo request. That's
    working as designed (verify, don't accuse), but it's the main reason honest

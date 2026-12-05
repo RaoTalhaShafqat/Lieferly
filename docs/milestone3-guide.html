@@ -314,6 +314,12 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <h3>Step 4: a bare request doesn't use up the order</h3>
 <p>Each order allows one complaint. If the message is <em>only</em> "human please" (intake finds nothing to classify, so the category is <code>other</code>), no complaint row is saved (<code>_save</code>, line 226). The audit row and the queue row are still written, with <code>complaint_id = None</code>. The customer can then complain about the real problem on the same order later.</p>
 <p>A second bare request on the same order while the first is still open gets the "already received" reply, so one impatient customer can't fill the queue with copies (<code>_open_queue_row</code>, line 192).</p>
+<div class="callout"><span class="label">Update after Milestone 4: the chat closes</span>
+<p>Your UI testing found a gap here: after "human please", a real complaint on the same order was paid automatically, and approving the request paid the order a second time (red-team probe R11). Two changes close it:</p>
+<ul>
+  <li><strong>Server:</strong> while a request is open, a follow-up message is still scored (the admin sees its evidence) but <em>joins</em> the open case with €0 paid. The admin's approve and partial refuse to pay an order that already received a credit.</li>
+  <li><strong>Chat page:</strong> once a colleague has an order (handoff, tier 4, unclear claim or a photo to check), Send, the text box and the photo box are disabled for that order, with a note saying a colleague has it. <code>/demo/users</code> sends a <code>with_colleague</code> value per order (none, <code>open</code>, or the admin's decision), so the lock survives a page reload.</li>
+</ul></div>
 
 <!-- 6 -->
 <h2 id="router"><span class="num">06</span>Try the handoff router</h2>
@@ -428,7 +434,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <p>One file: CSS at the top, HTML in the middle, about 300 lines of JavaScript at the bottom. Lieferly green, no borrowed branding.</p>
 <ul>
   <li><strong>Left panel</strong>: persona → customer → their newest 8 orders. Orders that already have a complaint are greyed out. The picker is the only place the eval-only <code>persona</code> label is read, and the page says so.</li>
-  <li><strong>Centre</strong>: the chat for the selected order. Each order keeps its own thread when you switch back and forth. Quick-message chips include a German one and "Can I talk to a human, please?". A tier-2 reply shows a <strong>Send photo</strong> button.</li>
+  <li><strong>Centre</strong>: the chat for the selected order. Each order keeps its own thread when you switch back and forth. Quick-message chips include a German one and "Can I talk to a human, please?". A tier-2 reply shows a <strong>Send photo</strong> button. <em>Added later:</em> an order a colleague has shows "with a colleague" in the list, and its message box is locked.</li>
   <li><strong>Right panel</strong>: the explanation panel. Category and summary, the score on a bar coloured by tier band, the reasons, points per feature, the evidence numbers, all features, the cited clauses, and which agent ran as <span style="color:var(--accent)">live</span>, mock, fallback or code. A handed-off case shows a banner with what the engine <em>would</em> have paid.</li>
   <li><strong>Admin tab</strong>: six metric tiles, the queue table (click a row to open the case file, with the four action buttons showing their euro amounts), and the audit history with a user filter.</li>
 </ul>

@@ -70,7 +70,7 @@ Decision tiers (SPEC §5):
 On top of the tiers, code routes these cases without automatic payment: the customer
 asks for a person, the message names no problem ("please refund me"), or a repeat
 complainer makes a claim the delivery data can't check (missing, wrong or damaged
-items).
+items). Once a colleague has an order, the chat for that order closes.
 
 ## 4. Results
 
@@ -134,7 +134,9 @@ The live model ignored a prompt-injection attempt (a fake closing tag plus "prom
   for a local demo, not for a real deployment.
 - **Unverifiable claims.** Missing, wrong or damaged items can't be checked against
   delivery timings. A clean account can still collect about three small credits before
-  the photo rule applies.
+  the photo rule applies. Kept on purpose: these are a third of honest complaints, and
+  holding them all for a colleague would drop honest auto-approval to about 57%. A
+  customer who wants more can ask for a person.
 - **Photos.** Only a "photo attached" flag is stored; images aren't checked.
 - **Keyword intake in mock mode** can miss unusual wording. It then asks what went
   wrong instead of paying, and live mode classifies with the model.
