@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
+from app import admin
 from app.db import get_engine
 from app.llm import MockLLM
 from app.main import create_app
@@ -257,3 +258,34 @@ def test_admin_cannot_pay_an_order_twice(client, engine):
     assert client.post(f"/admin/queue/{case_id}", json={"action": "approve"}).status_code == 409
     assert client.post(f"/admin/queue/{case_id}", json={"action": "partial"}).status_code == 409
     assert client.post(f"/admin/queue/{case_id}", json={"action": "reject"}).status_code == 200
+
+
+def picker_order(client, order_id):
+    """The order as the chat page's picker sees it (from /demo/users)."""
+    for u in client.get("/demo/users").json():
+        for o in u["orders"]:
+            if o["order_id"] == order_id:
+                return o
+    raise LookupError(order_id)
+
+
+def test_picker_marks_orders_a_colleague_has(client):
+    # Take a listed customer's order with no complaint, so the picker shows it.
+    u = client.get("/demo/users").json()[0]
+    o = next(o for o in u["orders"] if not o["has_complaint"])
+    assert o["with_colleague"] is None
+
+    r = chat(client, u["user_id"], o["order_id"], "human please").json()
+    # The chat page locks the message box for this order now...
+    assert picker_order(client, o["order_id"])["with_colleague"] == "open"
+
+    # ...and keeps it locked after the admin decides, showing the decision.
+    client.post(f"/admin/queue/{r['case_id']}", json={"action": "reject"})
+    assert picker_order(client, o["order_id"])["with_colleague"] == "reject"
+
+
+def test_tier_1_order_is_not_locked(client, engine):
+    user_id, order_id = fresh_order(engine, "honest_rare", late=True)
+    assert chat(client, user_id, order_id, "late").json()["status"] == "decided"
+    with Session(engine) as s:
+        assert order_id not in admin.colleague_status(s)

@@ -81,6 +81,24 @@ def _payout(action: Action, order_total_eur: float) -> float:
     return credit_for_tier(tier, order_total_eur, load_config()) if tier else 0.0
 
 
+def colleague_status(session: Session) -> dict[int, str]:
+    """order_id -> review-queue status for every order a colleague has seen.
+
+    "open" wins over a resolved status, so an order with a request still waiting
+    always shows as open. The chat page uses this to lock the message box.
+    """
+    rows = session.exec(
+        select(AuditLog.order_id, ReviewQueue.status).join(
+            ReviewQueue, ReviewQueue.audit_id == AuditLog.id
+        )
+    ).all()
+    result: dict[int, str] = {}
+    for order_id, status in rows:
+        if result.get(order_id) != "open":
+            result[order_id] = status
+    return result
+
+
 def already_paid(session: Session, order_id: int) -> float:
     """Every credit this order has produced so far, from any path."""
     audits = session.exec(select(AuditLog).where(AuditLog.order_id == order_id)).all()

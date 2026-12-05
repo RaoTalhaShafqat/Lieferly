@@ -82,6 +82,8 @@
   button.primary { background: var(--brand); color: #fff; border: 0; border-radius: 8px;
                    padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
   button.primary:disabled { opacity: 0.5; cursor: default; }
+  .composer.locked .chips, .composer.locked .row label { opacity: 0.5; pointer-events: none; }
+  .lock-note { font-size: 12px; color: var(--muted); }
   button.ghost { background: #fff; border: 1px solid var(--line); border-radius: 8px;
                  padding: 6px 12px; font: inherit; cursor: pointer; }
 
@@ -162,7 +164,8 @@
       <div class="head"><b id="chat-title">No order selected</b><br>
         <small class="muted" id="chat-sub">Choose a customer and an order on the left.</small></div>
       <div id="messages"></div>
-      <div class="composer">
+      <div class="composer" id="composer">
+        <div class="lock-note hidden" id="lock-note"></div>
         <div class="chips" id="chips"></div>
         <textarea id="text" rows="2" placeholder="Describe the problem with your order…"></textarea>
         <div class="row">
@@ -298,9 +301,12 @@ function renderOrders() {
   for (const o of user.orders) {
     const b = document.createElement("button");
     b.className = "item" + (order && order.order_id === o.order_id ? " on" : "")
-      + (o.has_complaint ? " done" : "");
+      + (o.has_complaint || o.with_colleague ? " done" : "");
+    const tag = o.with_colleague === "open" ? " · with a colleague"
+      : o.with_colleague ? " · decided by a colleague"
+      : o.has_complaint ? " · already complained" : "";
     b.innerHTML = `#${o.order_id} · ${esc(o.restaurant)} · ${eur(o.total_eur)}`
-      + `<small>${when(o.placed_at)}${o.has_complaint ? " · already complained" : ""}</small>`;
+      + `<small>${when(o.placed_at)}${tag}</small>`;
     b.onclick = () => { order = o; renderOrders(); renderChat(); };
     $("orders").appendChild(b);
   }
@@ -312,9 +318,29 @@ const CHIPS = ["My food arrived cold.", "The delivery was very late.", "An item 
 $("chips").innerHTML = CHIPS.map((c) => `<button class="chip">${esc(c)}</button>`).join("");
 $("chips").onclick = (e) => { if (e.target.matches(".chip")) { $("text").value = e.target.textContent; $("text").focus(); } };
 
+// Once a colleague has the order (handoff, tier 4, unclear claim or a photo to
+// check), the customer can't keep chatting with the model about it. The server
+// says which orders are with a colleague (/demo/users -> with_colleague), so the
+// lock survives a page reload. The server also guards: a message that still gets
+// through joins the open case and pays nothing.
+function renderLock() {
+  const locked = Boolean(order && order.with_colleague);
+  $("composer").classList.toggle("locked", locked);
+  $("text").disabled = locked;
+  $("photo").disabled = locked;
+  $("lock-note").classList.toggle("hidden", !locked);
+  if (locked) {
+    $("lock-note").textContent = order.with_colleague === "open"
+      ? "A colleague has this request, so the chat for this order is closed. They will reply within 24 hours."
+      : "A colleague has already decided this request, so the chat for this order is closed.";
+  }
+  return locked;
+}
+
 function renderChat() {
+  const locked = renderLock();
   // One message at a time per order: Send stays off until the reply arrives.
-  $("send").disabled = !order || pending.has(order.order_id);
+  $("send").disabled = !order || locked || pending.has(order.order_id);
   if (!order) {
     $("chat-title").textContent = "No order selected";
     $("chat-sub").textContent = "Choose a customer and an order on the left.";
@@ -341,7 +367,7 @@ function renderChat() {
   }
   const last = lastCase[order.order_id];
   // Tier 2 asked for a photo: offer to "send" one (we only record that it arrived).
-  if (last && last.status === "decided" && last.tier === 2 && !last.photoSent
+  if (last && !locked && last.status === "decided" && last.tier === 2 && !last.photoSent
       && !pending.has(order.order_id)) {
     const b = document.createElement("button");
     b.className = "ghost"; b.style.alignSelf = "flex-start";
@@ -361,7 +387,7 @@ function say(orderId, who, text) {
 
 async function send() {
   const text = $("text").value.trim();
-  if (!text || !order) return;
+  if (!text || !order || order.with_colleague) return;
   const current = order;
   if (pending.has(current.order_id)) return;
   say(current.order_id, "me", text); $("text").value = "";
@@ -390,9 +416,10 @@ async function sendPhoto(last) {
     const r = await api(`/chat/${last.case_id}/photo`, { method: "POST" });
     last.photoSent = true;
     say(orderId, "bot", r.reply);
+    await refreshUsers();  // the photo goes to a colleague, so the order locks
   } catch (err) { say(orderId, "sys", "Error: " + err.message); }
   pending.delete(orderId);
-  renderChat();
+  renderOrders(); renderChat();
 }
 
 // ---------- explainability panel ----------

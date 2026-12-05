@@ -92,6 +92,7 @@ Implementation notes (Milestone 4):
 - **Unverifiable claims** (`missing_item`, `wrong_item`, `damaged`) can't be contradicted by delivery timings. If the customer made ≥ 1 earlier complaint in 90 days **and** the score is ≥ 15, the engine turns tier 1 into tier 2 (photo first, IV.10.2). Config: `unverifiable_claims` in `config/risk_weights.yaml`.
 - **Reply checks** also reject refund promises ("refund", "erstatten"), percentages and amounts written as words.
 - **Follow-up after "human please":** while a bare request for a person is open on an order, a complaint on that order is scored but joins the open case (no automatic credit; the queue row now points at the new decision; reply "added to your request"). The admin's approve/partial refuse to pay an order that already received a credit by any path.
+- **Chat closes once a colleague has the order:** when an order has a review-queue row (handoff, tier 4, unclear claim, photo received), the chat page disables Send, the text box and the photo box for that order and says a colleague has it. `/demo/users` returns `with_colleague` per order (None, `open`, or the admin's decision), so the lock survives a reload. The server-side rule above stays as the guard for a message that still gets through.
 - **One complaint per order** is enforced by a `UNIQUE` index on `complaints.order_id`; a racing duplicate is rolled back and gets the "already received" reply.
 - **Weights tuned** on seed 42 and checked on a held-out seed-7 dataset: `claim_contradicted` 30 → 40, `complaint_rate` 10 → 20 (`reports/tuning.md`).
 
@@ -154,12 +155,12 @@ The customer **never** sees the words fraud/abuse. Restricting an account is a h
 - `POST /admin/queue/{case_id}` `{action: approve|partial|reject|warn, note}`
 - `GET /admin/audit?user_id=` → decision history
 - `GET /metrics` → live counts (tiers, handoffs, credits); eval summary added in Milestone 4
-- `GET /info` (mode, demo settings) and `GET /demo/users` (demo picker; reads the eval-only persona label, demo only)
+- `GET /info` (mode, demo settings) and `GET /demo/users` (demo picker; reads the eval-only persona label, demo only; each order has `has_complaint` and `with_colleague`)
 - No authentication: local demo only (see §12).
 
 ## 7. Frontend (single `frontend/index.html`, plain JS)
 - Left panel: user and order picker (demo users from each persona).
-- Center: chat.
+- Center: chat. The message box locks for an order a colleague has (§3.1 notes).
 - Right "Explainability" panel (demo mode toggle): category, evidence, features, score, tier, reasons, and policy clauses cited.
 - `/admin` tab: review queue table with approve/reject buttons.
 
@@ -203,7 +204,7 @@ LLM settings:
 - Synthetic data might not match real abuse patterns.
 - Historical credits in the features come from the generator's always-30% baseline, not from this system's own decisions.
 - Tier 3 pays 10% instantly while tier 2 waits for a photo, so a more suspicious score is paid sooner (kept on purpose as the goodwill gesture of §5; decided after the red team, `reports/red_team.md`).
-- A clean account can still collect about three small credits for unverifiable claims before the photo rule applies.
+- A clean account can still collect about three small credits for unverifiable claims before the photo rule applies. **Decided (5 Dec 2026): kept.** A third of honest complaints are missing, wrong or damaged items; holding all of them for a colleague would drop honest auto-approval from ~87% to ~57%, below the 85% target. A customer unhappy with the instant credit can ask for a person.
 - The admin endpoints have no login (local demo). A real deployment needs authentication and roles.
 - Handoff phrases are keyword-based; a false match only sends the case to a person (no payout), a miss in mock mode means the normal pipeline answers. Someone could also use "human please" to fill the queue; rate limits are out of scope.
 - Photo authenticity check (EXIF, AI-edit detection).

@@ -186,6 +186,8 @@ def _add_routes(app: FastAPI) -> None:
         "a serial abuser" to try. No decision code ever reads it.
         """
         complained = set(session.exec(select(Complaint.order_id)).all())
+        # Orders with a review-queue row: the chat page locks their message box.
+        with_colleague = admin.colleague_status(session)
         result = []
         for persona in Persona:
             users = session.exec(
@@ -214,6 +216,8 @@ def _add_routes(app: FastAPI) -> None:
                                 "total_eur": o.total_eur,
                                 "placed_at": o.placed_at.isoformat(),
                                 "has_complaint": o.id in complained,
+                                # None, "open", or the admin's decision (approve, ...)
+                                "with_colleague": with_colleague.get(o.id),
                             }
                             for o in orders
                         ],
