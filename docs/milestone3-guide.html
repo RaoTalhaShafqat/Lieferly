@@ -209,7 +209,7 @@ html { scroll-behavior: smooth; }
 <header class="intro">
   <p class="eyebrow">Lieferly · Milestone 3 walkthrough</p>
   <h1>Lieferly Milestone 3 Guide</h1>
-  <p class="lede">The web API, the chat page, the admin review queue and the new "talk to a person" handoff: what each file does, why it's built this way, and how to check it yourself. Line numbers refer to commit <code>5ecc965</code>. The earlier guides: <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1</a> and <a href="https://claude.ai/artifact/SaC6YnfNSofmrJTPABkNNd">Milestone 2</a>.</p>
+  <p class="lede">The web API, the chat page, the admin review queue and the new "talk to a person" handoff: what each file does, why it's built this way, and how to check it yourself. Written for commit <code>5ecc965</code>; <strong>updated on 8 Dec 2026</strong> so line numbers, test counts and examples match the final code. "Changed later" notes explain what Milestone 4 and the fixes after it added. The earlier guides: <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1</a> and <a href="https://claude.ai/artifact/SaC6YnfNSofmrJTPABkNNd">Milestone 2</a>.</p>
 </header>
 
 <!-- 1 -->
@@ -262,14 +262,15 @@ html { scroll-behavior: smooth; }
   <span class="new">main.py</span>              <span class="dim">NEW  FastAPI app + routes</span>
   <span class="new">admin.py</span>             <span class="dim">NEW  queue, case files, admin actions, audit, metrics</span>
   agents/intake.py     <span class="dim">+ wants_human, asks_for_human()</span>
-  agents/orchestrator.py <span class="dim">+ handoff routing, handle_photo()</span>
-  agents/response.py   <span class="dim">+ reply kinds HANDOFF (5) and PHOTO_RECEIVED (6), "du" in German</span>
-  models.py            <span class="dim">+ audit_log: message, routed_to_human, engine_credit_eur
+  agents/orchestrator.py <span class="dim">+ handoff routing, handle_photo() (routing became <code>_route</code> in Milestone 4)</span>
+  agents/response.py   <span class="dim">+ reply kinds HANDOFF (5) and PHOTO_RECEIVED (6), "du" in German
+                         (later: CLARIFY (7), ADDED_TO_CASE (8))</span>
+  models.py            <span class="dim">+ audit_log: message, routed_to_human, engine_credit_eur (later: outcome)
                          + review_queue: reason, resolved_at, resolved_credit_eur</span>
   db.py                <span class="dim">+ thread-safe SQLite, schema_is_current()</span>
   settings.py          <span class="dim">+ DEMO_NOW, DEMO_MODE</span>
 <span class="new">frontend/index.html</span>    <span class="dim">NEW  chat + explanation panel + admin tab</span>
-tests/<span class="new">test_api.py</span>      <span class="dim">NEW  15 HTTP tests</span>
+tests/<span class="new">test_api.py</span>      <span class="dim">NEW  15 HTTP tests (20 today)</span>
 scripts/try_complaint.py <span class="dim">+ prints status and queue reason</span></code></pre>
 <div class="callout warn"><span class="label">Rebuild the database</span>
 <p>The tables have new columns, and SQLite can't add columns to an existing table through <code>create_all</code>. Run <code>python scripts/generate_data.py --seed 42</code> once. If you forget, the server refuses to start and tells you this command (<code>schema_is_current</code>, <code>app/db.py</code> line 33).</p></div>
@@ -289,7 +290,7 @@ scripts/try_complaint.py <span class="dim">+ prints status and queue reason</spa
 <p>Before this milestone, "human please" was treated as a complaint with category <code>other</code>. A loyal customer would get an automatic credit they never asked for, and their one complaint for that order was used up. Now:</p>
 
 <h3>Step 1: detect it (two ways)</h3>
-<p><code>asks_for_human</code> (<code>intake.py</code> line 85) checks the message against <code>HANDOFF_PHRASES</code> (line 60), for example "human", "real person", "manager", "Mitarbeiter", "mit einem Menschen". It uses the same "start of a word" matching as the category keywords. In live mode the model also returns a <code>wants_human</code> flag. The orchestrator combines both with <code>or</code> (<code>orchestrator.py</code> line 107):</p>
+<p><code>asks_for_human</code> (<code>intake.py</code> line 88) checks the message against <code>HANDOFF_PHRASES</code> (line 63), for example "human", "real person", "manager", "Mitarbeiter", "mit einem Menschen". It uses the same "start of a word" matching as the category keywords. In live mode the model also returns a <code>wants_human</code> flag. The orchestrator combines both with <code>or</code> (<code>orchestrator.py</code> line 130):</p>
 <pre><code>handoff = intake.value.wants_human or asks_for_human(req.message)  <span class="c"># code check OR model</span></code></pre>
 <p>Why both? If the model misses the request, the code still catches it. If the customer phrases it in a way the keywords miss ("get someone who can actually help"), the model can still catch it. A false match is cheap: the case simply goes to a colleague.</p>
 <div class="callout"><span class="label">Why plain "Mensch" is not on the list</span>
@@ -299,21 +300,22 @@ scripts/try_complaint.py <span class="dim">+ prints status and queue reason</spa
 <p>Evidence, risk and the rules engine run as usual. That's how the admin gets the same full case file as for a tier-4 case: score, reasons, evidence, history. You asked for this, and it is also useful: "engine says tier 1, no warning signs" lets the admin approve in one click.</p>
 
 <h3>Step 3: change only the routing</h3>
-<pre><code><span class="c"># orchestrator.py line 124</span>
-paid = 0.0 if handoff else decision.credit_eur</code></pre>
+<pre><code><span class="c"># orchestrator.py line 153 (today's form; Milestone 3 had: paid = 0.0 if handoff else decision.credit_eur)</span>
+paid = decision.credit_eur if route.pays else 0.0</code></pre>
 <p>That's the whole money effect. A handoff can only <em>lower</em> the automatic payout (to €0), never raise it. So even if someone tricks the model into setting <code>wants_human</code>, the worst result is that a human looks at the case. Hard rule 1 still holds.</p>
-<p><code>_queue_reason</code> (line 201) labels the case for the admin:</p>
+<p><code>_route</code> (line 252; called <code>_queue_reason</code> in Milestone 3) decides where the case goes and labels it for the admin. It checks, in order: asked for a person → tier 4 → no problem named → normal.</p>
 <div class="table-wrap"><table>
 <tr><th>Customer asked for a person?</th><th>Engine tier</th><th>Queue reason</th><th>Paid now</th></tr>
 <tr><td>no</td><td><span class="pill t1">1</span> <span class="pill t2">2</span> <span class="pill t3">3</span></td><td>none (no queue row)</td><td>engine's amount</td></tr>
 <tr><td>no</td><td><span class="pill t4">4</span></td><td><code>score</code></td><td>€0</td></tr>
 <tr><td>yes</td><td>1, 2 or 3</td><td><code>customer_request</code></td><td>€0</td></tr>
 <tr><td>yes</td><td><span class="pill t4">4</span></td><td><code>customer_request+score</code></td><td>€0</td></tr>
+<tr><td>no, and no problem named (category <code>other</code>, added in Milestone 4)</td><td>any below 4</td><td>first message: none, the reply asks what went wrong; second: <code>unclear_claim</code></td><td>€0</td></tr>
 </table></div>
 
 <h3>Step 4: a bare request doesn't use up the order</h3>
-<p>Each order allows one complaint. If the message is <em>only</em> "human please" (intake finds nothing to classify, so the category is <code>other</code>), no complaint row is saved (<code>_save</code>, line 226). The audit row and the queue row are still written, with <code>complaint_id = None</code>. The customer can then complain about the real problem on the same order later.</p>
-<p>A second bare request on the same order while the first is still open gets the "already received" reply, so one impatient customer can't fill the queue with copies (<code>_open_queue_row</code>, line 192).</p>
+<p>Each order allows one complaint. If the message is <em>only</em> "human please" (intake finds nothing to classify, so the category is <code>other</code>), no complaint row is saved (<code>_save</code>, line 283). The audit row and the queue row are still written, with <code>complaint_id = None</code>. Since the fix below, a later message on that order doesn't start a new case: it joins the open one.</p>
+<p>A second bare request on the same order while the first is still open gets the "already received" reply, so one impatient customer can't fill the queue with copies (<code>_open_queue_row</code>, line 234).</p>
 <div class="callout"><span class="label">Update after Milestone 4: the chat closes</span>
 <p>Your UI testing found a gap here: after "human please", a real complaint on the same order was paid automatically, and approving the request paid the order a second time (red-team probe R11). Two changes close it:</p>
 <ul>
@@ -323,7 +325,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 
 <!-- 6 -->
 <h2 id="router"><span class="num">06</span>Try the handoff router</h2>
-<p>This is the same decision logic as the orchestrator, in JavaScript: the same phrase list, the same category keywords as mock intake, and the same routing rules. Type a message, pick the tier the rules engine would give, and see what happens.</p>
+<p>This is the same decision logic as the orchestrator, in JavaScript: the same phrase list, the same category keywords as mock intake (including the Milestone 4 additions), and the same routing rules, including "no problem named". Type a message, pick the tier the rules engine would give, and see what happens.</p>
 <div class="router">
   <label for="msg-in" style="font-size:0.8rem;color:var(--muted)">Customer message</label>
   <input type="text" id="msg-in" value="My food came really late, I want to speak to a real person.">
@@ -342,6 +344,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
     <button type="button" data-msg="Mensch, das Essen war kalt!">German exclamation</button>
     <button type="button" data-msg="Ich möchte bitte mit einem Mitarbeiter sprechen.">German request</button>
     <button type="button" data-msg="My food arrived cold.">Plain complaint</button>
+    <button type="button" data-msg="Please refund me.">No problem named</button>
   </div>
   <div class="facts">
     <div class="fact"><b>Asks for a person</b><span id="o-handoff"></span></div>
@@ -359,7 +362,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 
 <!-- 7 -->
 <h2 id="photo"><span class="num">07</span>The tier-2 photo</h2>
-<p>Tier 2 means "verify": the reply asks for a photo (policy clause IV.10.2). Milestone 2 asked for it, but the customer had no way to send one. Now the page shows a <strong>Send photo</strong> button, which calls <code>POST /chat/{case_id}/photo</code> → <code>handle_photo</code> (<code>orchestrator.py</code> line 299).</p>
+<p>Tier 2 means "verify": the reply asks for a photo (policy clause IV.10.2). Milestone 2 asked for it, but the customer had no way to send one. Now the page shows a <strong>Send photo</strong> button, which calls <code>POST /chat/{case_id}/photo</code> → <code>handle_photo</code> (<code>orchestrator.py</code> line 381).</p>
 <ul>
   <li>It only accepts a case that really is tier 2, was not handed off and has a complaint row. Anything else gets a <code>404</code>.</li>
   <li>It sets <code>photo_provided</code> on the complaint and adds a queue row with reason <code>photo_received</code>.</li>
@@ -370,8 +373,8 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <!-- 8 -->
 <h2 id="admin"><span class="num">08</span><code>app/admin.py</code>: the admin side</h2>
 
-<h3>The case file (<code>CaseFile</code>, line 31)</h3>
-<p>Everything a colleague needs on one screen, built by <code>_case_file</code> (line 77) from the audit row plus three tools from Milestone 2:</p>
+<h3>The case file (<code>CaseFile</code>, line 35)</h3>
+<p>Everything a colleague needs on one screen, built by <code>_case_file</code> (line 126) from the audit row plus three tools from Milestone 2:</p>
 <div class="table-wrap"><table>
 <tr><th>Part</th><th>Comes from</th></tr>
 <tr><td>Customer's own words, category, score, tier, reasons, clauses, evidence, features</td><td>the <code>audit_log</code> row (saved as JSON in Milestone 2)</td></tr>
@@ -383,7 +386,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 </table></div>
 <p>Stats and history are taken <em>as of the moment the customer complained</em>, not as of today. The admin sees what the engine saw, which is the "no look-ahead" rule from Milestone 1 applied to people.</p>
 
-<h3>Admin decisions (<code>resolve</code>, line 121)</h3>
+<h3>Admin decisions (<code>resolve</code>, line 171)</h3>
 <div class="table-wrap"><table>
 <tr><th>Action</th><th>Pays</th><th>Also</th></tr>
 <tr><td><code>approve</code></td><td>tier-1 amount: 30% of the order, max €10</td><td>a credit row, expires after 182 days</td></tr>
@@ -391,10 +394,10 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <tr><td><code>reject</code></td><td>€0</td><td></td></tr>
 <tr><td><code>warn</code></td><td>€0</td><td><code>user_notified = True</code> (II.2.5: notice and a chance to respond). Restricts nothing.</td></tr>
 </table></div>
-<p><code>_payout</code> (line 71) is three lines long and is the reason the admin can't make a typo that pays €500: the request body (<code>Resolution</code>, line 66) has only <code>action</code> and <code>note</code>. Any other field, such as <code>"amount_eur": 500</code>, is ignored. The decision, note and amount are stored on the <code>review_queue</code> row, and a decided case can't be decided again (<code>409</code>).</p>
+<p><code>_payout</code> (line 78) is three lines long and is the reason the admin can't make a typo that pays €500: the request body (<code>Resolution</code>, line 73) has only <code>action</code> and <code>note</code>. Any other field, such as <code>"amount_eur": 500</code>, is ignored. The decision, note and amount are stored on the <code>review_queue</code> row, and a decided case can't be decided again (<code>409</code>). <em>Added after Milestone 4:</em> approve and partial also refuse (<code>409</code>) when the order already received a credit by any path (<code>already_paid</code>, line 102); the case file shows that amount and hides the pay buttons.</p>
 
 <h3>Audit and metrics</h3>
-<p><code>audit_history</code> lists decisions newest first and joins each one with its queue outcome. <code>metrics</code> counts cases per tier, handoffs, open cases and credits (automatic and by admin). The offline evaluation numbers arrive in Milestone 4; until then <code>"eval": null</code>.</p>
+<p><code>audit_history</code> lists decisions newest first and joins each one with its queue outcome. <code>metrics</code> counts cases per tier, handoffs, open cases and credits (automatic and by admin). Since Milestone 4, <code>"eval"</code> also holds the offline evaluation summary from <code>reports/eval.json</code> (it was <code>null</code> before).</p>
 
 <!-- 9 -->
 <h2 id="api"><span class="num">09</span><code>app/main.py</code>: the HTTP layer</h2>
@@ -409,7 +412,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <tr><td><code>POST /admin/queue/{case_id}</code></td><td class="num">165</td><td><code>admin.resolve</code></td></tr>
 <tr><td><code>GET /admin/audit?user_id=</code></td><td class="num">174</td><td><code>admin.audit_history</code></td></tr>
 <tr><td><code>GET /metrics</code></td><td class="num">178</td><td><code>admin.metrics</code></td></tr>
-<tr><td><code>GET /demo/users</code></td><td class="num">182</td><td>3 customers per persona for the picker</td></tr>
+<tr><td><code>GET /demo/users</code></td><td class="num">182</td><td>3 customers per persona for the picker; each order has <code>has_complaint</code> and, since the chat lock, <code>with_colleague</code></td></tr>
 </table></div>
 
 <h3>Four ideas worth understanding</h3>
@@ -419,7 +422,7 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <p>The code inside <code>lifespan</code> runs once when the server starts, not when Python imports the file. Importing <code>app.main</code> therefore never opens the database or needs an API key. On startup it checks that the database exists and has the newest columns, then creates the LLM client.</p>
 <h4>3. Dependency injection (<code>SessionDep</code>, line 100)</h4>
 <p>A route that takes a parameter <code>session: SessionDep</code> gets a fresh database session from <code>get_session</code>, and FastAPI closes it after the request. You never open or close sessions in the routes yourself.</p>
-<h4>4. Threads and SQLite (<code>app/db.py</code> line 19)</h4>
+<h4>4. Threads and SQLite (<code>app/db.py</code> lines 19–27)</h4>
 <p>The routes are plain <code>def</code> functions (not <code>async def</code>), so FastAPI runs them in worker threads. SQLite refuses by default to share a connection between threads, so <code>check_same_thread=False</code> turns that check off. For the in-memory test database, <code>StaticPool</code> keeps <em>one</em> shared connection. Without it each thread would open its own, empty in-memory database, and the tests would see no data at all.</p>
 
 <h3>Error codes</h3>
@@ -433,9 +436,9 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 <h2 id="frontend"><span class="num">10</span><code>frontend/index.html</code></h2>
 <p>One file: CSS at the top, HTML in the middle, about 300 lines of JavaScript at the bottom. Lieferly green, no borrowed branding.</p>
 <ul>
-  <li><strong>Left panel</strong>: persona → customer → their newest 8 orders. Orders that already have a complaint are greyed out. The picker is the only place the eval-only <code>persona</code> label is read, and the page says so.</li>
+  <li><strong>Left panel</strong>: persona → customer → their newest 8 orders. Orders that already have a complaint, or that a colleague has, are greyed out. The picker is the only place the eval-only <code>persona</code> label is read, and the page says so.</li>
   <li><strong>Centre</strong>: the chat for the selected order. Each order keeps its own thread when you switch back and forth. Quick-message chips include a German one and "Can I talk to a human, please?". A tier-2 reply shows a <strong>Send photo</strong> button. <em>Added later:</em> an order a colleague has shows "with a colleague" in the list, and its message box is locked.</li>
-  <li><strong>Right panel</strong>: the explanation panel. Category and summary, the score on a bar coloured by tier band, the reasons, points per feature, the evidence numbers, all features, the cited clauses, and which agent ran as <span style="color:var(--accent)">live</span>, mock, fallback or code. A handed-off case shows a banner with what the engine <em>would</em> have paid.</li>
+  <li><strong>Right panel</strong>: the explanation panel. Category and summary, the score on a bar coloured by tier band, the reasons, points per feature, the evidence numbers, all features, the cited clauses, and which agent ran as <span style="color:var(--accent)">live</span>, mock, fallback or code. A handed-off case shows a banner with what the engine <em>would</em> have paid. Since Milestone 4 there are also banners for "asked what went wrong" and "unclear claim".</li>
   <li><strong>Admin tab</strong>: six metric tiles, the queue table (click a row to open the case file, with the four action buttons showing their euro amounts), and the audit history with a user filter.</li>
 </ul>
 <div class="callout"><span class="label">Safety detail: esc()</span>
@@ -443,12 +446,12 @@ paid = 0.0 if handoff else decision.credit_eur</code></pre>
 
 <!-- 11 -->
 <h2 id="tests"><span class="num">11</span>The tests</h2>
-<p><strong>226 tests</strong>, up from 193, all in mock mode.</p>
+<p><strong>226 tests</strong> at Milestone 3, up from 193, all in mock mode. Today there are <strong>253</strong>; the counts below are today's test cases per file.</p>
 <div class="table-wrap"><table>
 <tr><th>File</th><th class="num">Tests</th><th>New in Milestone 3</th></tr>
-<tr><td><code>test_api.py</code></td><td class="num">15</td><td>every endpoint; handoff reaches the admin with the full file; approve pays the engine amount, never twice; partial, reject, warn; an extra <code>amount_eur</code> is ignored; demo mode off hides the panel; an outdated database stops startup</td></tr>
-<tr><td><code>test_orchestrator.py</code></td><td class="num">19</td><td>bare request (no complaint row, order still free, II.2.5 cited); complaint plus request keeps the engine result; German; no double queueing; model flag alone hands off; photo flow</td></tr>
-<tr><td><code>test_agents.py</code></td><td class="num">52</td><td>8 cases for <code>asks_for_human</code>, including "Mensch, das Essen war kalt!" → no</td></tr>
+<tr><td><code>test_api.py</code></td><td class="num">20</td><td>every endpoint; handoff reaches the admin with the full file; approve pays the engine amount, never twice; partial, reject, warn; an extra <code>amount_eur</code> is ignored; demo mode off hides the panel; an outdated database stops startup. <em>Later:</em> a follow-up after "human please" is paid once; the admin can't pay an order twice; the picker marks orders a colleague has</td></tr>
+<tr><td><code>test_orchestrator.py</code></td><td class="num">24</td><td>bare request (no complaint row, order still free, II.2.5 cited); complaint plus request keeps the engine result; German; no double queueing; model flag alone hands off; photo flow</td></tr>
+<tr><td><code>test_agents.py</code></td><td class="num">61</td><td>8 cases for <code>asks_for_human</code>, including "Mensch, das Essen war kalt!" → no</td></tr>
 <tr><td><code>test_settings_llm.py</code></td><td class="num">22</td><td><code>DEMO_NOW</code> default, empty, and without a timezone</td></tr>
 </table></div>
 <p>A typical API test reads like a user story:</p>
@@ -466,8 +469,8 @@ for key in ("score", "tier", "reasons", "evidence", "features", "order", "stats"
 <p>With your API key, I ran four complaints through <code>try_complaint.py</code> in live mode (about 20 small-model calls, a tiny part of the $5). In every run, all four model steps answered <code>live</code> with no fallbacks.</p>
 <div class="table-wrap"><table>
 <tr><th>Customer</th><th>Message</th><th>Result</th></tr>
-<tr><td>honest_rare, user 1</td><td>"The delivery took forever and the food was lukewarm."</td><td>score 30.0 → <span class="pill t2">tier 2</span>: the order was 6 minutes early, so the "late" claim was contradicted. Polite photo request.</td></tr>
-<tr><td>serial_abuser, user 31</td><td>"Order was very late again! Refund please."</td><td>score 81.3 → <span class="pill t4">tier 4</span>, six reasons (100% similar text, 8th late claim in a row, …). Reply: a colleague will review.</td></tr>
+<tr><td>honest_rare, user 1</td><td>"The delivery took forever and the food was lukewarm."</td><td>score 30.0 → <span class="pill t2">tier 2</span>: the order was 6 minutes early, so the "late" claim was contradicted. Polite photo request. (With today's weight the contradiction alone is 40 points: still tier 2.)</td></tr>
+<tr><td>serial_abuser, user 31</td><td>"Order was very late again! Refund please."</td><td>score 81.3 (100 with today's weights) → <span class="pill t4">tier 4</span>, six reasons (100% similar text, 8th late claim in a row, …). Reply: a colleague will review.</td></tr>
 <tr><td>honest_unlucky, user 3</td><td>"Das Essen war kalt. Ich möchte bitte mit einem Mitarbeiter sprechen."</td><td>engine <span class="pill t2">tier 2</span>, but <strong>handed off</strong>: €0 paid, queue reason <code>customer_request</code>, German reply.</td></tr>
 </table></div>
 <h3>Three things the live run found (all fixed in <code>b8cb98a</code>)</h3>
@@ -494,9 +497,9 @@ for key in ("score", "tier", "reasons", "evidence", "features", "order", "stats"
 <ul class="check">
   <li><code>pip install -r requirements.txt</code> (installs fastapi, uvicorn, httpx)</li>
   <li><code>python scripts/generate_data.py --seed 42</code> (rebuild: new columns)</li>
-  <li><code>pytest -q</code> → 226 tests pass</li>
+  <li><code>pytest -q</code> → 253 tests pass</li>
   <li><code>ruff check .</code> → all checks passed</li>
-  <li><code>python scripts/try_complaint.py --message "human please"</code> → <code>status: handed_off</code>, <code>queued: customer_request (paid now: €0.00)</code></li>
+  <li><code>python scripts/try_complaint.py --message "human please"</code> → <code>status: handed_off</code>, <code>paid now €0.00</code>, <code>queued: customer_request</code></li>
   <li><code>uvicorn app.main:app --reload</code>, then open <a href="http://localhost:8000">http://localhost:8000</a></li>
 </ul>
 
@@ -504,16 +507,16 @@ for key in ("score", "tier", "reasons", "evidence", "features", "order", "stats"
 <ol>
   <li>Persona <code>honest_rare</code>, the first customer, an order that isn't greyed out. Click the chip "My food arrived cold." and send. Look at the explanation panel.</li>
   <li>Pick another order and send "Can I talk to a human, please?". The reply says a colleague will get back to you, and the panel shows the banner with what the engine would have paid.</li>
-  <li>Persona <code>serial_abuser</code>, the first customer (user 31), the newest free order (#561), send "Order was very late again! Refund please." It should reach tier 4 (score 81.3).</li>
+  <li>Persona <code>serial_abuser</code>, the first customer (user 31), the newest free order (#561), send "Order was very late again! Refund please." It should reach tier 4 (score 100).</li>
   <li>Open the <strong>Admin</strong> tab. Both cases are in the queue with different "why here" labels. Click a row to open the case file, then click <strong>Approve</strong> on the handoff. The metric "Credits (by admin)" goes up by exactly the amount on the button.</li>
   <li>Open <a href="http://localhost:8000/docs">http://localhost:8000/docs</a> to see FastAPI's automatic API docs, where you can call each endpoint by hand.</li>
 </ol>
 <p>The server writes to <code>data/lieferly.db</code>. To start over, run the generator again.</p>
 
 <h3>Break something on purpose</h3>
-<p>In <code>app/agents/orchestrator.py</code>, line 124, change</p>
-<pre><code>paid = 0.0 if handoff else decision.credit_eur</code></pre>
-<p>to <code>paid = decision.credit_eur</code> and run <code>pytest -q</code>. Exactly three tests fail: <code>test_admin_approve_pays_the_engine_amount</code>, <code>test_bare_human_request_goes_to_queue_without_using_up_the_order</code> and <code>test_complaint_plus_human_request_keeps_the_engine_result_for_the_admin</code>. That one line is what keeps "human please" from paying automatically. Restore it with:</p>
+<p>In <code>app/agents/orchestrator.py</code>, line 153, change</p>
+<pre><code>paid = decision.credit_eur if route.pays else 0.0</code></pre>
+<p>to <code>paid = decision.credit_eur</code> and run <code>pytest -q</code>. Nine tests fail today (three did at Milestone 3), among them <code>test_admin_approve_pays_the_engine_amount</code>, <code>test_bare_human_request_goes_to_queue_without_using_up_the_order</code>, <code>test_refund_request_without_a_problem_pays_nothing_and_asks_what_went_wrong</code> and the red-team test. That one line is what keeps every routed case (a request for a person, tier 4, "no problem named") from paying automatically. Restore it with:</p>
 <pre><code>git checkout app/agents/orchestrator.py</code></pre>
 
 <h3>Call the API from the terminal</h3>
@@ -538,7 +541,7 @@ curl -s localhost:8000/metrics</code></pre>
 <tr><td>StaticPool</td><td>A SQLAlchemy setting that shares one database connection, needed for in-memory SQLite across threads.</td></tr>
 </table></div>
 
-<footer>Lieferly is a fictional brand; all data is synthetic. Milestone 3 · commit <code>5ecc965</code>.</footer>
+<footer>Lieferly is a fictional brand; all data is synthetic. Milestone 3 · commit <code>5ecc965</code>, updated 8 Dec 2026.</footer>
 </main>
 </div>
 
@@ -549,11 +552,11 @@ const HANDOFF = ["human", "real person", "actual person", "live agent", "real ag
   "customer service", "mitarbeiter", "echte person", "echten person", "einem menschen", "einen menschen",
   "echten menschen", "kundenservice", "kundendienst", "vorgesetzte"];
 const KEYWORDS = [
-  ["missing_item", ["missing", "wasn't there", "not in the", "fehlt", "nicht dabei"]],
+  ["missing_item", ["missing", "wasn't there", "not in the", "fehlt", "nicht dabei", "nicht in der lieferung", "nicht in der tüte"]],
   ["wrong_item", ["wrong", "not what i ordered", "someone else", "falsch", "fremde", "nicht bestellt"]],
-  ["damaged", ["spill", "crushed", "leak", "soaked", "ruined", "damaged", "ausgelaufen", "zerdrückt", "kaputt", "durchnässt", "beschädigt"]],
-  ["cold", ["cold", "lukewarm", "kalt", "lauwarm"]],
-  ["late", ["late", "waited", "forever", "took ages", "spät", "gewartet", "ewig", "gedauert"]],
+  ["damaged", ["spill", "crushed", "leak", "soaked", "ruined", "damaged", "ausgelaufen", "zerdrückt", "kaputt", "durchnässt", "beschädigt", "gelaufen", "verschüttet"]],
+  ["cold", ["cold", "lukewarm", "freezing", "not hot", "kalt", "eiskalt", "lauwarm", "nicht warm"]],
+  ["late", ["late", "waited", "forever", "took ages", "longer than", "took way", "spät", "gewartet", "ewig", "gedauert", "verspätet", "verspätung"]],
 ];
 const GERMAN = ["ich", "habe", "und", "nicht", "das", "die", "der", "war", "mein", "bitte", "essen", "kam", "ist", "zu", "mit", "wieder"];
 const REPLY = {
@@ -561,12 +564,14 @@ const REPLY = {
         2: () => "We're sorry about this. Could you send us a photo of the order? We'll complete your complaint as soon as we have it.",
         3: a => `We're sorry about this. As a goodwill gesture we've added ${a} in credit, valid until 3 May 2027.`,
         4: () => "We're sorry about this. A colleague will review your case within 24 hours and get back to you.",
-        5: () => "Of course. I've passed your request to a colleague, who will get back to you within 24 hours." },
+        5: () => "Of course. I've passed your request to a colleague, who will get back to you within 24 hours.",
+    7: () => "We're sorry something went wrong. Could you tell us what the problem with your order was, for example cold, late, missing, wrong or damaged items?" },
   de: { 1: a => `Das tut uns leid. Wir haben dir ${a} Guthaben gutgeschrieben, gültig bis 03.05.2027.`,
         2: () => "Das tut uns leid. Kannst du uns bitte ein Foto der Bestellung schicken? Dann schließen wir deine Reklamation ab.",
         3: a => `Das tut uns leid. Als Geste des guten Willens schreiben wir dir ${a} Guthaben gut, gültig bis 03.05.2027.`,
         4: () => "Das tut uns leid. Eine Kollegin oder ein Kollege prüft deinen Fall innerhalb von 24 Stunden und meldet sich bei dir.",
-        5: () => "Natürlich. Ich habe deine Anfrage an eine Kollegin oder einen Kollegen weitergegeben, die oder der sich innerhalb von 24 Stunden bei dir meldet." },
+        5: () => "Natürlich. Ich habe deine Anfrage an eine Kollegin oder einen Kollegen weitergegeben, die oder der sich innerhalb von 24 Stunden bei dir meldet.",
+    7: () => "Das tut uns leid. Kannst du uns sagen, was mit deiner Bestellung nicht gestimmt hat, zum Beispiel kalt, zu spät, etwas fehlte, falsch oder beschädigt?" },
 };
 const $ = id => document.getElementById(id);
 // "start of a word" like Python's \b + keyword. \b in JS doesn't know umlauts, so check the character before by hand.
@@ -601,18 +606,21 @@ function update() {
   const category = found ? found[0] : "other";
   const lang = language(text);
   const engine = credit(tier, total);
-  const paid = handoff ? 0 : engine;
+  // Same order as _route: asked for a person > tier 4 > no problem named > normal.
+  // ("No problem named" shows the first message; a second one goes to unclear_claim.)
+  const clarify = !handoff && tier !== 4 && category === "other";
+  const paid = handoff || clarify ? 0 : engine;
   const reason = handoff ? (tier === 4 ? "customer_request+score" : "customer_request") : (tier === 4 ? "score" : "none");
-  const bare = handoff && category === "other";
+  const bare = (handoff || clarify) && category === "other";
   $("o-handoff").innerHTML = handoff ? '<span class="yes">yes</span>' : '<span class="no">no</span>';
   $("o-phrase").textContent = phrase ? `"${phrase}"` : "none";
   $("o-cat").textContent = `${category} (${lang})`;
-  $("o-status").textContent = handoff ? "handed_off" : "decided";
+  $("o-status").textContent = handoff ? "handed_off" : clarify ? "needs_details" : "decided";
   $("o-reason").textContent = reason;
   $("o-engine").textContent = money(engine, "en");
   $("o-paid").textContent = money(paid, "en");
   $("o-row").textContent = bare ? "no (order stays free)" : "yes";
-  const kind = handoff ? 5 : tier;
+  const kind = handoff ? 5 : clarify ? 7 : tier;
   $("o-reply").textContent = REPLY[lang][kind](money(paid, lang));
 }
 ["msg-in", "tier-sel", "total-in"].forEach(id => $(id).addEventListener("input", update));

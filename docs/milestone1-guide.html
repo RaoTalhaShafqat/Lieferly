@@ -174,7 +174,7 @@ html { scroll-behavior: smooth; }
 <header class="intro">
   <p class="eyebrow">Lieferly · Milestone 1 walkthrough</p>
   <h1>Lieferly Milestone 1 Guide</h1>
-  <p class="lede">What every file does, why it exists, and how to check it yourself. Read it with the code open beside it. Line numbers refer to the code as of commit <code>e43a588</code>.</p>
+  <p class="lede">What every file does, why it exists, and how to check it yourself. Read it with the code open beside it. Written for commit <code>e43a588</code>; <strong>updated on 8 Dec 2026</strong> so line numbers, weights, test counts and results match the final code. Notes marked "Changed later" explain what Milestones 2–4 changed.</p>
 </header>
 
 <!-- 1 ------------------------------------------------------------------ -->
@@ -213,7 +213,7 @@ flowchart LR
 
 <!-- 2 ------------------------------------------------------------------ -->
 <h2 id="stack"><span class="num">02</span>Technology stack</h2>
-<p>Everything installed so far is in <code>requirements.txt</code>. FastAPI and the Anthropic SDK are in the spec but aren't installed yet; they arrive in Milestones 2 and 3.</p>
+<p>Everything installed so far is in <code>requirements.txt</code>. At Milestone 1, FastAPI and the Anthropic SDK weren't installed yet. The Anthropic SDK arrived in Milestone 2, FastAPI, uvicorn and httpx in Milestone 3.</p>
 
 <div class="stack">
   <div class="tech">
@@ -277,31 +277,31 @@ flowchart LR
   <div class="tech">
     <h4>git</h4>
     <p class="role">version history</p>
-    <p>Two commits so far. <code>.gitignore</code> keeps the venv, the database and <code>.env</code> (your future API key) out of git.</p>
+    <p>Two commits at Milestone 1 (about 30 by the end). <code>.gitignore</code> keeps the venv, the database and <code>.env</code> (your future API key) out of git.</p>
   </div>
 </div>
 
 <!-- 3 ------------------------------------------------------------------ -->
 <h2 id="repo-map"><span class="num">03</span>Repository map</h2>
-<p>Highlighted files have real code. The rest are empty placeholders so the folder layout already matches <code>CLAUDE.md</code>.</p>
+<p>Highlighted files are the ones Milestone 1 wrote; line counts are as of today. The rest were empty placeholders at the time, so the folder layout already matched <code>CLAUDE.md</code>.</p>
 <pre class="tree"><code>Lieferly/
 ├── <span class="new">app/</span>
 │   ├── __init__.py            <span class="dim"># empty: marks "app" as a Python package</span>
-│   ├── <span class="new">models.py</span>              <span class="dim"># the 8 tables + 3 data shapes (190 lines)</span>
-│   ├── <span class="new">db.py</span>                  <span class="dim"># opens the SQLite database (27 lines)</span>
+│   ├── <span class="new">models.py</span>              <span class="dim"># the 8 tables + 3 data shapes (218 lines)</span>
+│   ├── <span class="new">db.py</span>                  <span class="dim"># opens the SQLite database (51 lines)</span>
 │   ├── <span class="new">features.py</span>            <span class="dim"># evidence + risk features (279 lines)</span>
 │   ├── rules/
-│   │   ├── <span class="new">config.py</span>          <span class="dim"># loads + checks the YAML weights (96 lines)</span>
-│   │   └── <span class="new">engine.py</span>          <span class="dim"># score → tier → credit (132 lines)</span>
-│   ├── agents/                <span class="dim"># empty until Milestone 2</span>
-│   └── tools/                 <span class="dim"># empty until Milestone 2</span>
+│   │   ├── <span class="new">config.py</span>          <span class="dim"># loads + checks the YAML weights (109 lines)</span>
+│   │   └── <span class="new">engine.py</span>          <span class="dim"># score → tier → credit (163 lines)</span>
+│   ├── agents/                <span class="dim"># filled in Milestone 2</span>
+│   └── tools/                 <span class="dim"># filled in Milestone 2</span>
 ├── config/
-│   └── <span class="new">risk_weights.yaml</span>      <span class="dim"># every number that decides money (70 lines)</span>
+│   └── <span class="new">risk_weights.yaml</span>      <span class="dim"># every number that decides money (76 lines)</span>
 ├── scripts/
 │   └── <span class="new">generate_data.py</span>       <span class="dim"># builds data/lieferly.db (509 lines)</span>
 ├── tests/
 │   ├── <span class="new">conftest.py</span>            <span class="dim"># shared test fixtures</span>
-│   ├── <span class="new">test_engine.py</span>         <span class="dim"># 19 test functions</span>
+│   ├── <span class="new">test_engine.py</span>         <span class="dim"># 22 test functions today</span>
 │   ├── <span class="new">test_features.py</span>       <span class="dim"># 22 test functions</span>
 │   └── <span class="new">test_generate_data.py</span>  <span class="dim"># 13 test functions</span>
 ├── data/
@@ -310,7 +310,7 @@ flowchart LR
 ├── frontend/  reports/        <span class="dim"># empty until Milestones 3 and 4</span>
 ├── <span class="new">requirements.txt  pyproject.toml  .gitignore  .env.example</span>
 ├── README.md  SPEC.md  CLAUDE.md
-└── docs/milestone1-guide.html <span class="dim"># this page (not committed)</span></code></pre>
+└── docs/milestone1-guide.html <span class="dim"># this page (now committed, with the other guides)</span></code></pre>
 
 <!-- 4 ------------------------------------------------------------------ -->
 <h2 id="project-files"><span class="num">04</span>Project setup files</h2>
@@ -350,11 +350,11 @@ flowchart LR
   <tr><td><code>credits</code></td><td>money given back</td><td><code>amount_eur</code>, <code>issued_at</code>, <code>expires_at</code> (+6 months)</td></tr>
   <tr><td><code>devices</code></td><td>a user ↔ phone ↔ card link</td><td><code>device_id</code>, <code>payment_fingerprint</code></td></tr>
   <tr><td><code>audit_log</code></td><td>one decision (Milestone 2)</td><td>features, score, tier, credit, reasons, cited clauses</td></tr>
-  <tr><td><code>review_queue</code></td><td>a tier-4 case (Milestone 2)</td><td><code>status</code>, <code>note</code>, <code>user_notified</code> (policy II.2.5)</td></tr>
+  <tr><td><code>review_queue</code></td><td>a case for a colleague (Milestone 2): tier 4, and later a request for a person, an unclear claim or a photo to check</td><td><code>status</code>, <code>reason</code>, <code>note</code>, <code>user_notified</code> (policy II.2.5), <code>resolved_credit_eur</code></td></tr>
 </table></div>
 <div class="callout">
   <span class="label">* EVAL ONLY columns</span>
-  <p>These hold the <em>true answer</em>: who really is an abuser and which orders really went wrong. Only the evaluation in Milestone 4 may read them. If the features or engine read them, the system would be cheating, and the evaluation numbers would be meaningless. You can check this yourself: search <code>app/</code> for <code>is_abuser</code>, <code>persona</code>, <code>problem</code> and <code>is_genuine</code>. They only appear in <code>models.py</code>.</p>
+  <p>These hold the <em>true answer</em>: who really is an abuser and which orders really went wrong. Only the evaluation in Milestone 4 may read them. If the features or engine read them, the system would be cheating, and the evaluation numbers would be meaningless. You can check this yourself: search <code>app/</code> for <code>is_abuser</code>, <code>persona</code>, <code>problem</code> and <code>is_genuine</code>. They only appear in <code>models.py</code>, with two harmless exceptions added later: the demo picker in <code>main.py</code> reads <code>persona</code> to group customers (never in a decision), and chat complaints store <code>is_genuine=None</code> because nobody knows the truth for them.</p>
 </div>
 
 <h3>Part 3: three data shapes (not tables)</h3>
@@ -370,7 +370,8 @@ flowchart LR
 <h2 id="db"><span class="num">06</span>app/db.py: opening the database</h2>
 <p>Two small functions, so the rest of the code never has to know where the database lives.</p>
 <ul>
-  <li><code>get_engine(path)</code> returns an SQLAlchemy <em>engine</em> (an object that knows how to connect). The special value <code>":memory:"</code> gives a throwaway in-memory database for tests. Otherwise it uses the path you pass, or the <code>DB_PATH</code> environment variable, or <code>data/lieferly.db</code>, and creates the folder if it's missing.</li>
+  <li><code>get_engine(path)</code> returns an SQLAlchemy <em>engine</em> (an object that knows how to connect). The special value <code>":memory:"</code> gives a throwaway in-memory database for tests. Otherwise it uses the path you pass, or the <code>DB_PATH</code> environment variable, or <code>data/lieferly.db</code>, and creates the folder if it's missing. <em>Changed later:</em> Milestone 3 lets the web server's threads share the connection (<code>check_same_thread=False</code>) and keeps one shared in-memory database (<code>StaticPool</code>).</li>
+  <li><code>schema_is_current(engine)</code> (added in Milestone 3, line 33): checks that the database was built by the current code, so the server refuses to start on an outdated file instead of failing later.</li>
   <li><code>create_tables(engine, drop_first)</code> creates all 8 tables. With <code>drop_first=True</code> it deletes them first, which is how the generator starts fresh each run.</li>
 </ul>
 <p>The line <code>from app import models  # noqa: F401</code> looks unused, but it matters: importing the models is what registers the tables with SQLModel. <code>noqa: F401</code> tells ruff "I know this looks unused, leave it".</p>
@@ -506,23 +507,25 @@ flowchart LR
   <li>Value at or past <code>full</code> → the full weight.</li>
   <li>In between → a straight line.</li>
 </ul>
-<p>Example: <code>complaint_rate</code> has weight 10, start 0.15, full 0.5. A rate of 0.325 is halfway, so 5 points. For <code>account_age_days</code>, start is 60 and full is 7: the ramp runs backwards, because a <em>newer</em> account is riskier.</p>
+<p>Example: <code>complaint_rate</code> has weight 20, start 0.15, full 0.5. A rate of 0.325 is halfway, so 10 points. For <code>account_age_days</code>, start is 60 and full is 7: the ramp runs backwards, because a <em>newer</em> account is riskier.</p>
 
 <div class="table-wrap"><table>
   <tr><th>Feature</th><th class="num">Weight</th><th class="num">0 points at</th><th class="num">Full points at</th></tr>
-  <tr><td>claim_contradicted</td><td class="num">30</td><td class="num">false</td><td class="num">true</td></tr>
+  <tr><td>claim_contradicted</td><td class="num">40 <span class="dim">(was 30)</span></td><td class="num">false</td><td class="num">true</td></tr>
   <tr><td>same_category_streak</td><td class="num">15</td><td class="num">1</td><td class="num">4</td></tr>
   <tr><td>max_text_similarity</td><td class="num">15</td><td class="num">0.5</td><td class="num">0.9</td></tr>
   <tr><td>shared_device_or_payment_with_flagged</td><td class="num">15</td><td class="num">false</td><td class="num">true</td></tr>
   <tr><td>complaints_30d</td><td class="num">10</td><td class="num">1</td><td class="num">4</td></tr>
-  <tr><td>complaint_rate</td><td class="num">10</td><td class="num">0.15</td><td class="num">0.5</td></tr>
+  <tr><td>complaint_rate</td><td class="num">20 <span class="dim">(was 10)</span></td><td class="num">0.15</td><td class="num">0.5</td></tr>
   <tr><td>credit_to_spend_ratio</td><td class="num">10</td><td class="num">0.05</td><td class="num">0.2</td></tr>
   <tr><td>cohort_zscore</td><td class="num">5</td><td class="num">1.0</td><td class="num">3.0</td></tr>
   <tr><td>account_age_days</td><td class="num">5</td><td class="num">60 days</td><td class="num">7 days</td></tr>
-  <tr><td><strong>Maximum possible</strong></td><td class="num"><strong>115</strong></td><td colspan="2">clamped to 100</td></tr>
+  <tr><td><strong>Maximum possible</strong></td><td class="num"><strong>135</strong></td><td colspan="2">clamped to 100</td></tr>
 </table></div>
 <p><code>complaints_90d</code> is computed but has no weight, because <code>complaint_rate</code> already covers the same information. It's still shown to the admin.</p>
 <p>The YAML also holds the tier thresholds (30/55/75), the credit rules (30%, 10%, €10 cap, 182 days), the evidence thresholds (5 min grace, 10 min wait, 1.3 detour) and the linked-account rule (3 complaints, 30%).</p>
+<div class="callout"><span class="label">Changed later (Milestone 4)</span>
+<p>The evaluation raised two weights: <code>claim_contradicted</code> 30 → 40 and <code>complaint_rate</code> 10 → 20 (<code>reports/tuning.md</code>). It also added an <code>unverifiable_claims</code> section: a missing, wrong or damaged item from a customer with an earlier complaint in 90 days and a score of at least 15 gets a photo request instead of an instant credit. All numbers on this page use today's weights.</p></div>
 
 <h3>app/rules/config.py</h3>
 <p>Reads the YAML and checks it with pydantic before anything uses it. Each section has its own small model (<code>FeatureWeight</code>, <code>TierThresholds</code>, <code>CreditRules</code>...), and validators reject mistakes:</p>
@@ -547,16 +550,17 @@ flowchart LR
   <li><code>feature_points</code> (line 25): for each weighted feature, <code>weight × ramp(...)</code>, rounded to 2 decimals. <code>True</code>/<code>False</code> become 1.0/0.0.</li>
   <li><code>tier_for_score</code> (line 35): checks from the top down. ≥ 75 → 4, ≥ 55 → 3, ≥ 30 → 2, otherwise 1. "Lower bound inclusive" means a score of exactly 30 is tier 2.</li>
   <li><code>credit_for_tier</code> (line 46): tier 1 → 30%, tier 3 → 10%, others → 0, always capped at €10.</li>
-  <li><code>_reason</code> (line 68): a <code>match</code> statement with one readable sentence per feature, e.g. <code>"4th 'cold' claim in a row"</code>. It never uses the words fraud or abuse (a test checks).</li>
+  <li><code>_needs_photo</code> (line 52, added in Milestone 4): the photo rule for unverifiable claims described above.</li>
+  <li><code>_reason</code> (line 88): a <code>match</code> statement with one readable sentence per feature, e.g. <code>"4th 'cold' claim in a row"</code>. It never uses the words fraud or abuse (a test checks).</li>
 </ul>
 
-<h3><code>decide()</code> step by step (line 95)</h3>
+<h3><code>decide()</code> step by step (line 115)</h3>
 <ol>
   <li>Load the config (unless a test passes its own).</li>
   <li>Compute points per feature.</li>
   <li>Add them up, clamp to 0–100, round to 1 decimal → <code>score</code>.</li>
-  <li>Score → tier → credit.</li>
-  <li>Sort features by points, biggest first, and write a reason for every feature worth ≥ 1 point. If none qualifies: <code>"no risk signals found"</code>.</li>
+  <li>Score → tier. If the photo rule applies, tier 1 becomes tier 2. Then tier → credit.</li>
+  <li>Sort features by points, biggest first, and write a reason for every feature worth ≥ 1 point. If the photo rule applied, its reason goes first. If none qualifies: <code>"no risk signals found"</code>.</li>
   <li>Expiry date = today + 182 days, but only if a credit is paid.</li>
   <li>Return a <code>Decision</code>.</li>
 </ol>
@@ -565,22 +569,22 @@ flowchart LR
 <p>From <code>test_serial_pattern_goes_to_human_review</code>: a "cold" claim on a €20 order that arrived 3 minutes early.</p>
 <div class="table-wrap"><table>
   <tr><th>Feature</th><th class="num">Value</th><th class="num">ramp</th><th class="num">× weight</th><th class="num">Points</th></tr>
-  <tr><td>claim_contradicted</td><td class="num">true</td><td class="num">1.000</td><td class="num">30</td><td class="num">30.00</td></tr>
+  <tr><td>claim_contradicted</td><td class="num">true</td><td class="num">1.000</td><td class="num">40</td><td class="num">40.00</td></tr>
   <tr><td>same_category_streak</td><td class="num">4</td><td class="num">1.000</td><td class="num">15</td><td class="num">15.00</td></tr>
   <tr><td>max_text_similarity</td><td class="num">0.97</td><td class="num">1.000</td><td class="num">15</td><td class="num">15.00</td></tr>
   <tr><td>complaints_30d</td><td class="num">4</td><td class="num">1.000</td><td class="num">10</td><td class="num">10.00</td></tr>
-  <tr><td>complaint_rate</td><td class="num">0.60</td><td class="num">1.000</td><td class="num">10</td><td class="num">10.00</td></tr>
+  <tr><td>complaint_rate</td><td class="num">0.60</td><td class="num">1.000</td><td class="num">20</td><td class="num">20.00</td></tr>
   <tr><td>credit_to_spend_ratio</td><td class="num">0.25</td><td class="num">1.000</td><td class="num">10</td><td class="num">10.00</td></tr>
   <tr><td>cohort_zscore</td><td class="num">3.5</td><td class="num">1.000</td><td class="num">5</td><td class="num">5.00</td></tr>
   <tr><td>account_age_days</td><td class="num">20</td><td class="num">0.755</td><td class="num">5</td><td class="num">3.77</td></tr>
   <tr><td>shared_device…</td><td class="num">false</td><td class="num">0.000</td><td class="num">15</td><td class="num">0.00</td></tr>
-  <tr><td colspan="4"><strong>Score</strong></td><td class="num"><strong>98.8</strong></td></tr>
+  <tr><td colspan="4"><strong>Sum 118.77, clamped → score</strong></td><td class="num"><strong>100.0</strong></td></tr>
 </table></div>
-<p>98.8 ≥ 75 → <span class="pill t4">Tier 4</span>, credit €0, no expiry date. The first reason is <code>"'cold' claim, but order delivered 3 min early, food waited 4 min for pickup, no detour"</code>, because that feature has the most points.</p>
+<p>100 ≥ 75 → <span class="pill t4">Tier 4</span>, credit €0, no expiry date. The first reason is <code>"'cold' claim, but order delivered 3 min early, food waited 4 min for pickup, no detour"</code>, because that feature has the most points.</p>
 
 <!-- 11 ----------------------------------------------------------------- -->
 <h2 id="calculator"><span class="num">11</span>Try the scoring</h2>
-<p>This copies <code>ramp</code>, <code>feature_points</code>, <code>tier_for_score</code> and <code>credit_for_tier</code> in JavaScript, using the weights from the YAML. Move the sliders and compare with what the Python engine says (see <a href="#verify">Cross-check it yourself</a>). Results can differ by 0.1 in rare rounding cases.</p>
+<p>This copies <code>ramp</code>, <code>feature_points</code>, <code>tier_for_score</code> and <code>credit_for_tier</code> in JavaScript, using the weights from the YAML. Move the sliders and compare with what the Python engine says (see <a href="#verify">Cross-check it yourself</a>). Results can differ by 0.1 in rare rounding cases. The calculator has no category input, so it doesn't model the Milestone 4 photo rule for missing, wrong or damaged items.</p>
 
 <div class="calc" id="calc">
   <div class="calc-top">
@@ -603,7 +607,7 @@ flowchart LR
 
 <!-- 12 ----------------------------------------------------------------- -->
 <h2 id="tests"><span class="num">12</span>The tests</h2>
-<p>54 test functions, which pytest runs as <strong>101 test cases</strong>. The gap comes from <code>@pytest.mark.parametrize</code>: one test function runs once per row of inputs. For example, <code>test_tier_boundaries</code> alone is 8 cases.</p>
+<p>At Milestone 1: 54 test functions, which pytest ran as <strong>101 test cases</strong>. Today the whole project has <strong>253 test cases</strong> across 10 test files. The gap comes from <code>@pytest.mark.parametrize</code>: one test function runs once per row of inputs. For example, <code>test_tier_boundaries</code> alone is 8 cases.</p>
 
 <h3>tests/conftest.py: shared setup</h3>
 <p>pytest loads this file automatically. Its <em>fixtures</em> are reusable ingredients: a test that names a fixture as a parameter gets it handed in.</p>
@@ -615,15 +619,16 @@ flowchart LR
   <li><code>clean_features</code>, <code>late_evidence</code>, <code>on_time_evidence</code>: ready-made inputs.</li>
 </ul>
 
-<h3>tests/test_engine.py (19 functions)</h3>
+<h3>tests/test_engine.py (19 functions then, 22 today)</h3>
 <ul>
   <li><strong>ramp</strong>: normal, clamped, and reversed directions.</li>
   <li><strong>tier boundaries</strong>: 29.9 → 1, 30 → 2, 54.9 → 2, 55 → 3, 74.9 → 3, 75 → 4.</li>
   <li><strong>credit</strong>: €20 → €6, €50 → capped at €10, tier 3 → 10%, tiers 2 and 4 → €0.</li>
-  <li><strong>whole decisions</strong>: a clean customer gets tier 1 with an expiry on 28 May 2027; the serial pattern gets tier 4; a contradicted claim alone gets exactly 30 points (tier 2); the score never exceeds 100; same input always gives the same output.</li>
+  <li><strong>whole decisions</strong>: a clean customer gets tier 1 with an expiry on 28 May 2027; the serial pattern gets tier 4; a contradicted claim alone gets exactly its weight in points, 40 today (still tier 2); the score never exceeds 100; same input always gives the same output.</li>
   <li><strong>reasons</strong>: every feature has a sentence; wording for early, on-time and late; ordinals (1st, 2nd, 3rd, 11th, 22nd); never "fraud" or "abuse".</li>
   <li><strong>config validation</strong>: missing features, unordered tiers and flat ramps are rejected.</li>
   <li><strong>no AI in the rules package</strong>: <code>ast.parse</code> reads each file in <code>app/rules/</code> as a syntax tree, collects every import, and fails if any starts with <code>anthropic</code>, <code>app.llm</code>, <code>app.agents</code>, etc.</li>
+  <li><em>Added later:</em> tests for the photo rule (a repeat complainer's missing item asks for a photo; a first claim or a clean account is still paid).</li>
 </ul>
 
 <h3>tests/test_features.py (22 functions)</h3>
@@ -648,25 +653,26 @@ flowchart LR
 </ul>
 
 <h3>Coverage</h3>
-<p><code>app/rules/</code> and <code>app/features.py</code> are at 100%: every line ran at least once during the tests. The spec asks for ≥ 90% on the rules engine. The only uncovered lines in <code>app/</code> are 3 lines in <code>db.py</code> (the "real file on disk" branch, which tests avoid on purpose). Keep in mind that 100% coverage means every line <em>ran</em>, not that every line is <em>correct</em>; the assertions are what check correctness.</p>
+<p><code>app/rules/</code> and <code>app/features.py</code> are at 100%: every line ran at least once during the tests. The spec asks for ≥ 90% on the rules engine. At Milestone 1, the only uncovered lines in <code>app/</code> were 3 lines in <code>db.py</code> (the "real file on disk" branch, which tests avoid on purpose). Today the whole of <code>app/</code> is at 99%: 4 uncovered lines out of 1,057. Keep in mind that 100% coverage means every line <em>ran</em>, not that every line is <em>correct</em>; the assertions are what check correctness.</p>
 
 <!-- 13 ----------------------------------------------------------------- -->
 <h2 id="results"><span class="num">13</span>Results on the real data</h2>
-<p>Every one of the 1,140 complaints in <code>data/lieferly.db</code> (seed 42), scored by the engine. This is a quick sanity check, not the official evaluation of Milestone 4.</p>
+<p>Every one of the 1,140 complaints in <code>data/lieferly.db</code> (seed 42), scored by today's engine (tuned weights and the photo rule). This is the engine alone, before routing; the full evaluation is in the Milestone 4 guide.</p>
 <div class="table-wrap"><table>
   <tr><th>Persona</th><th class="num">Complaints</th><th class="num">Mean score</th><th class="num">Contradicted</th><th class="num"><span class="pill t1">T1</span></th><th class="num"><span class="pill t2">T2</span></th><th class="num"><span class="pill t3">T3</span></th><th class="num"><span class="pill t4">T4</span></th></tr>
-  <tr><td>honest_rare</td><td class="num">339</td><td class="num">5.7</td><td class="num">14%</td><td class="num">86%</td><td class="num">14%</td><td class="num">0%</td><td class="num">0%</td></tr>
-  <tr><td>honest_unlucky</td><td class="num">260</td><td class="num">5.5</td><td class="num">3%</td><td class="num">97%</td><td class="num">3%</td><td class="num">0%</td><td class="num">0%</td></tr>
-  <tr><td>opportunist</td><td class="num">242</td><td class="num">32.2</td><td class="num">65%</td><td class="num">33%</td><td class="num">54%</td><td class="num">12%</td><td class="num">1%</td></tr>
-  <tr><td>serial_abuser</td><td class="num">261</td><td class="num">68.8</td><td class="num">85%</td><td class="num">8%</td><td class="num">15%</td><td class="num">25%</td><td class="num">53%</td></tr>
-  <tr><td>ring</td><td class="num">38</td><td class="num">54.0</td><td class="num">87%</td><td class="num">11%</td><td class="num">34%</td><td class="num">39%</td><td class="num">16%</td></tr>
+  <tr><td>honest_rare</td><td class="num">339</td><td class="num">7.4</td><td class="num">14%</td><td class="num">85%</td><td class="num">15%</td><td class="num">0%</td><td class="num">0%</td></tr>
+  <tr><td>honest_unlucky</td><td class="num">260</td><td class="num">7.3</td><td class="num">3%</td><td class="num">91%</td><td class="num">9%</td><td class="num">0%</td><td class="num">0%</td></tr>
+  <tr><td>opportunist</td><td class="num">242</td><td class="num">42.9</td><td class="num">65%</td><td class="num">21%</td><td class="num">46%</td><td class="num">20%</td><td class="num">12%</td></tr>
+  <tr><td>serial_abuser</td><td class="num">261</td><td class="num">81.2</td><td class="num">85%</td><td class="num">5%</td><td class="num">16%</td><td class="num">6%</td><td class="num">74%</td></tr>
+  <tr><td>ring</td><td class="num">38</td><td class="num">65.5</td><td class="num">87%</td><td class="num">5%</td><td class="num">26%</td><td class="num">21%</td><td class="num">47%</td></tr>
 </table></div>
 <p>How to read it:</p>
 <ul>
   <li><strong>Good:</strong> no honest complaint ever reached tier 3 or 4. Honest customers are either paid instantly or asked for a photo.</li>
-  <li><strong>The 14% of honest_rare in tier 2</strong> are mostly the 1% "felt cold on a fine order" complaints. The data says the order was fine, so a photo is a fair ask, and nobody is punished.</li>
-  <li><strong>Serial abusers</strong> mostly reach a human (53%) or get a reduced credit (25%).</li>
-  <li><strong>Rings are weaker than expected</strong>: only 16% reach tier 4. With few orders per account, ring members rarely pass the "≥ 3 complaints" bar that makes a linked account "flagged". This gets tuned in Milestone 4.</li>
+  <li><strong>The 15% of honest_rare in tier 2</strong> are mostly the 1% "felt cold on a fine order" complaints. The data says the order was fine, so a photo is a fair ask, and nobody is punished.</li>
+  <li><strong>Serial abusers</strong> mostly reach a human (74%). At Milestone 1 it was only 53%; the higher weights did that.</li>
+  <li><strong>Rings were weaker than expected</strong>: at Milestone 1 only 16% reached tier 4. With few orders per account, ring members rarely pass the "≥ 3 complaints" bar that makes a linked account "flagged". After the Milestone 4 tuning it's 47%.</li>
+  <li><strong>Honest customers</strong> pay a small price for that tuning: instant approval fell from 86–97% to 85–91%, mainly because of the photo rule.</li>
 </ul>
 
 <!-- 14 ----------------------------------------------------------------- -->
@@ -691,7 +697,7 @@ flowchart LR
 
 <h3>Checklist</h3>
 <ul class="check">
-  <li><code>pytest -q</code> → <code>101 passed</code></li>
+  <li><code>pytest -q</code> → <code>253 passed</code></li>
   <li><code>ruff check .</code> → <code>All checks passed!</code></li>
   <li><code>pytest -q --cov=app --cov-report=term-missing</code> → engine, config and features at 100%</li>
   <li><code>python scripts/generate_data.py --seed 42</code> → <code>500 users (75 abusers), 8520 orders, 1140 complaints, 520 device links</code></li>
@@ -703,7 +709,7 @@ flowchart LR
 <p><code>-k tier</code> runs only tests with "tier" in the name; <code>-v</code> prints each case on its own line.</p>
 
 <h3>Break something on purpose</h3>
-<p>The best way to trust tests is to watch them fail. In <code>config/risk_weights.yaml</code>, change <code>claim_contradicted</code>'s weight from 30 to 29 and run <code>pytest -q</code>. <code>test_contradicted_claim_alone_asks_for_photo</code> fails, because 29 points is now tier 1. Undo it with:</p>
+<p>The best way to trust tests is to watch them fail. In <code>config/risk_weights.yaml</code>, change <code>claim_contradicted</code>'s weight from 40 to 29 and run <code>pytest -q</code>. <code>test_contradicted_claim_alone_asks_for_photo</code> fails, because 29 points is now tier 1. Undo it with:</p>
 <pre><code>git checkout config/risk_weights.yaml</code></pre>
 
 <h3>Ask the engine directly (compare with the calculator)</h3>
@@ -724,7 +730,7 @@ print(d.score, d.tier, d.credit_eur)
 for r in d.reasons:
     print(" -", r)
 EOF</code></pre>
-<p>Expect <code>98.8 4 0.0</code>, the same as the "Serial pattern" button in the calculator.</p>
+<p>Expect <code>100.0 4 0.0</code>, the same as the "Serial pattern" button in the calculator.</p>
 
 <h3>Look inside the database</h3>
 <pre><code>python - &lt;&lt;'EOF'
@@ -776,12 +782,12 @@ EOF</code></pre>
 <script>
 // Same numbers as config/risk_weights.yaml
 const FEATURES = [
-  { key: "claim_contradicted", weight: 30, start: 0, full: 1, bool: true },
+  { key: "claim_contradicted", weight: 40, start: 0, full: 1, bool: true },
   { key: "same_category_streak", weight: 15, start: 1, full: 4, min: 1, max: 8, step: 1 },
   { key: "max_text_similarity", weight: 15, start: 0.5, full: 0.9, min: 0, max: 1, step: 0.01 },
   { key: "shared_device_or_payment_with_flagged", weight: 15, start: 0, full: 1, bool: true },
   { key: "complaints_30d", weight: 10, start: 1, full: 4, min: 0, max: 10, step: 1 },
-  { key: "complaint_rate", weight: 10, start: 0.15, full: 0.5, min: 0, max: 1, step: 0.01 },
+  { key: "complaint_rate", weight: 20, start: 0.15, full: 0.5, min: 0, max: 1, step: 0.01 },
   { key: "credit_to_spend_ratio", weight: 10, start: 0.05, full: 0.2, min: 0, max: 0.5, step: 0.01 },
   { key: "cohort_zscore", weight: 5, start: 1, full: 3, min: -2, max: 5, step: 0.1 },
   { key: "account_age_days", weight: 5, start: 60, full: 7, min: 0, max: 400, step: 1 },

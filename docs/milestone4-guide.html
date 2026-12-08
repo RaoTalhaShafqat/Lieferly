@@ -219,7 +219,7 @@ html { scroll-behavior: smooth; }
 <header class="intro">
   <p class="eyebrow">Lieferly · Milestone 4 walkthrough</p>
   <h1>Lieferly Milestone 4 Guide</h1>
-  <p class="lede">Measuring the system, tuning it without fooling ourselves, attacking it, and packaging it up. Line numbers refer to commit <code>c84a9ce</code>. Earlier guides: <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1</a>, <a href="https://claude.ai/artifact/SaC6YnfNSofmrJTPABkNNd">Milestone 2</a>, <a href="https://claude.ai/artifact/YN6R46dqy7wTZAbU94deUA">Milestone 3</a>.</p>
+  <p class="lede">Measuring the system, tuning it without fooling ourselves, attacking it, and packaging it up. Written for commit <code>c84a9ce</code>; <strong>updated on 8 Dec 2026</strong> so line numbers, test counts and the Docker section match the final code, including the fixes made after this milestone (R11 and the chat lock). Earlier guides: <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1</a>, <a href="https://claude.ai/artifact/SaC6YnfNSofmrJTPABkNNd">Milestone 2</a>, <a href="https://claude.ai/artifact/YN6R46dqy7wTZAbU94deUA">Milestone 3</a>.</p>
 </header>
 
 <!-- 1 -->
@@ -238,8 +238,8 @@ html { scroll-behavior: smooth; }
 
 <!-- 2 -->
 <h2 id="refund"><span class="num">02</span>"Please refund me"</h2>
-<p>You found this one by hand. "Please refund me" names no problem, so intake classified it as <code>other</code>. The "claim contradicted" check only works for <code>cold</code> and <code>late</code>, so it never ran, and the score came from history alone: 13.7, tier 1, €3.81 paid.</p>
-<p>The fix lives in the orchestrator's new routing function, <code>_route</code> (<code>orchestrator.py</code> line 240). It checks four things in a fixed order:</p>
+<p>You found this one by hand. "Please refund me" names no problem, so intake classified it as <code>other</code>. The "claim contradicted" check only works for <code>cold</code> and <code>late</code>, so it never ran, and the score came from history alone: 13.7 (17.9 with today's weights), tier 1, €3.81 paid.</p>
+<p>The fix lives in the orchestrator's new routing function, <code>_route</code> (<code>orchestrator.py</code> line 252). It checks four things in a fixed order:</p>
 <div class="table-wrap"><table>
 <tr><th>Order</th><th>Condition</th><th>Status</th><th>Pays now?</th></tr>
 <tr><td class="num">1</td><td>Customer asked for a person</td><td><code>handed_off</code></td><td>no</td></tr>
@@ -248,8 +248,8 @@ html { scroll-behavior: smooth; }
 <tr><td class="num">3b</td><td>Category <code>other</code> again</td><td><code>unclear_claim</code> + queue</td><td>no</td></tr>
 <tr><td class="num">4</td><td>Everything else</td><td><code>decided</code></td><td>the engine's amount</td></tr>
 </table></div>
-<p>"Have we already asked?" is answered from the audit log: is there a row for this order with <code>outcome = "needs_details"</code>? (<code>_asked_for_details</code>, line 255). That's a new column, which is why the database had to be rebuilt once more.</p>
-<p>With the fix, your follow-up "It came late." on order #884 runs the normal checks: the order was on time, so the claim is <em>contradicted</em>. That pays more than it did, because the contradiction weight went up during tuning (section 7).</p>
+<p>"Have we already asked?" is answered from the audit log: is there a row for this order with <code>outcome = "needs_details"</code>? (<code>_asked_for_details</code>, line 267). That's a new column, which is why the database had to be rebuilt once more.</p>
+<p>With the fix, your follow-up "It came late." on order #884 runs the normal checks: the order was on time, so the claim is <em>contradicted</em>. That signal now counts 40 points instead of 30 (tuning, section 7), so the follow-up gets a photo request instead of money.</p>
 
 <!-- 3 -->
 <h2 id="evaluate"><span class="num">03</span>How the evaluation works (<code>scripts/evaluate.py</code>)</h2>
@@ -261,7 +261,7 @@ html { scroll-behavior: smooth; }
   <li><strong>Labels are only for grading.</strong> <code>persona</code>, <code>is_abuser</code> and <code>is_genuine</code> are read in this script and nowhere in the pipeline.</li>
 </ol>
 <h3>Expensive part once, cheap part many times</h3>
-<p>Computing features takes about 13 seconds for 1,140 complaints. But features don't depend on the weights, so <code>replay</code> runs once and <code>score</code> (line 119) re-runs only the engine and routing. That made it possible to try dozens of weight sets in seconds.</p>
+<p>Computing features takes about 13 seconds for 1,140 complaints. But features don't depend on the weights, so <code>replay</code> runs once and <code>score</code> (line 126) re-runs only the engine and routing. That made it possible to try dozens of weight sets in seconds.</p>
 <h3>Options</h3>
 <pre><code>python scripts/evaluate.py                  <span class="c"># data/lieferly.db -> reports/</span>
 python scripts/evaluate.py --seed 7         <span class="c"># a fresh dataset in memory (held out)</span>
@@ -381,11 +381,11 @@ LLM_MODE=live python scripts/evaluate.py --live-sample 60   <span class="c"># + 
 </table></div>
 <p>The rule works for abusers but must not hurt honest-unlucky customers, who have many genuine missing items. The evaluation is what told the two versions apart.</p>
 
-<h3>Fix for R6: money promises (<code>response.py</code> line 85)</h3>
+<h3>Fix for R6: money promises (<code>response.py</code> line 88)</h3>
 <p>The old check compared euro <em>numbers</em> with the engine's credit. "Ten euros" and "a full refund" contain no number. The new <code>PROMISE</code> pattern rejects "refund", "erstatten" and "money back" (Lieferly pays credits, IV.4.5), percentages, and amounts written as words. Preparing this guide's break-it exercise found one more gap: "ten euro<strong>s</strong>" with a plural <em>s</em> slipped through. Fixed in <code>c84a9ce</code>.</p>
 
 <h3>Fix for R9: the database enforces one complaint per order</h3>
-<p>The orchestrator checked "already complained?" and <em>then</em> saved. Two requests arriving together both passed the check before either had saved. This is called a <em>race condition</em>. The fix moves the rule into the database: <code>complaints.order_id</code> is now <code>UNIQUE</code> (<code>models.py</code> line 86). The second insert fails with an <code>IntegrityError</code>; the orchestrator catches it (line 191), rolls back (so the credit and audit row disappear too) and replies "already received".</p>
+<p>The orchestrator checked "already complained?" and <em>then</em> saved. Two requests arriving together both passed the check before either had saved. This is called a <em>race condition</em>. The fix moves the rule into the database: <code>complaints.order_id</code> is now <code>UNIQUE</code> (<code>models.py</code> line 86). The second insert fails with an <code>IntegrityError</code>; the orchestrator catches it (line 203), rolls back (so the credit and audit row disappear too) and replies "already received".</p>
 
 <!-- 9 -->
 <h2 id="results"><span class="num">09</span>Final results</h2>
@@ -409,24 +409,25 @@ LLM_MODE=live python scripts/evaluate.py --live-sample 60   <span class="c"># + 
   <li><strong><code>docker-compose.yml</code></strong>: maps port 8000, reads <code>.env</code> <em>if it exists</em> (mock mode otherwise), and keeps the database in a named volume so it survives restarts. The database lives in <code>/app/db</code>, not <code>/app/data</code>, because a volume on <code>data/</code> would hide the policy files.</li>
   <li><strong><code>.dockerignore</code></strong>: keeps <code>.env</code>, <code>.venv</code> and the local database out of the image, so your API key can't end up inside it.</li>
 </ul>
-<div class="callout warn"><span class="label">Not run yet</span>
-<p>Docker isn't installed in your WSL, so I couldn't run <code>docker compose up</code>. I did run the container's exact start command locally with a fresh database path, and the server came up with <code>/metrics</code> showing the eval. Install Docker Desktop (with WSL integration) and run <code>docker compose up</code> to tick that box.</p></div>
+<div class="callout"><span class="label">Tested (7 Dec 2026)</span>
+<p>At first Docker wasn't installed in your WSL, so only the container's start command was simulated. After you installed it, the real image was built and tested. Without <code>.env</code> it ran in mock mode, built the database on first start, and passed the chat, handoff, chat-lock, admin-queue, audit and metrics checks. With <code>docker compose up</code> it read your <code>.env</code> (live mode, and the live calls showed <code>live</code> for every agent), and the database survived a restart. The image contains no <code>.env</code> and no API key.</p></div>
 
 <!-- 11 -->
 <h2 id="readme"><span class="num">11</span>README and demo video</h2>
 <p><code>README.md</code> is now the case study, in the order SPEC §11 asks for: problem → policy → architecture → results (real numbers, chart) → red team → limitations → next steps → how to run.</p>
-<p><code>docs/demo-script.md</code> is a 2-minute shot list: what to click, what to say, and which customer and order to use. Every case in it was checked on a fresh seed-42 database (user 31, order #561 → score 100, tier 4; user 52, order #884 → "what went wrong?"). I can't record video, so that part is yours.</p>
+<p><code>docs/demo-script.md</code> is a 2-minute shot list: what to click, what to say, and which customer and order to use. Every case in it was checked on a fresh seed-42 database (user 31, order #561 → score 100, tier 4; user 52, order #884 → "what went wrong?"). <em>Corrected on 8 Dec:</em> the first shot used an honest_rare order that was on time, which gives a photo request rather than an instant credit. It now uses honest_unlucky user 3, order #48 (tier 1, €10). I can't record video, so that part is yours.</p>
 
 <!-- 12 -->
 <h2 id="tests"><span class="num">12</span>The tests</h2>
-<p><strong>249 tests</strong>, up from 226, all in mock mode, in about 22 seconds.</p>
+<p><strong>249 tests</strong> at the end of Milestone 4, up from 226, all in mock mode, in about 20 seconds. With the fixes after it (R11 and the chat lock) there are <strong>253</strong> today.</p>
 <div class="table-wrap"><table>
 <tr><th>File</th><th class="num">Tests</th><th>New in Milestone 4</th></tr>
 <tr><td><code>test_evaluate.py</code></td><td class="num">4</td><td>confusion matrix and rates on a hand-made example where every number can be checked by hand; replay keeps time order and has no look-ahead; the system never pays more than the baseline; the charts are valid SVG</td></tr>
 <tr><td><code>test_red_team.py</code></td><td class="num">1</td><td>runs every probe; fails if any leaks money</td></tr>
 <tr><td><code>test_orchestrator.py</code></td><td class="num">24</td><td>"please refund me" (your exact case), follow-up gets contradicted, second unclear message goes to a person, routing order, database refuses a racing duplicate</td></tr>
 <tr><td><code>test_engine.py</code></td><td class="num">50</td><td>photo rule: first claim paid, repeat claim with risk signals → photo, repeat claim without signals → paid</td></tr>
-<tr><td><code>test_agents.py</code></td><td class="num">60</td><td>6 money-promise drafts; 3 keyword phrasings found by the evaluation</td></tr>
+<tr><td><code>test_agents.py</code></td><td class="num">61</td><td>6 money-promise drafts; 3 keyword phrasings found by the evaluation</td></tr>
+<tr><td><code>test_api.py</code></td><td class="num">20</td><td><em>after Milestone 4:</em> a follow-up after "human please" is paid once; the admin can't pay an order twice; the picker marks orders a colleague has, so the chat locks</td></tr>
 </table></div>
 
 <!-- 13 -->
@@ -452,17 +453,17 @@ LLM_MODE=live python scripts/evaluate.py --live-sample 60   <span class="c"># + 
 <p>From the project folder, after <code>source .venv/bin/activate</code>:</p>
 <ul class="check">
   <li><code>python scripts/generate_data.py --seed 42</code> (rebuild: new column and the UNIQUE rule)</li>
-  <li><code>pytest -q</code> → 249 tests pass</li>
+  <li><code>pytest -q</code> → 253 tests pass</li>
   <li><code>ruff check .</code> → all checks passed</li>
   <li><code>python scripts/evaluate.py</code> → "FPR honest 0.0% | honest auto-approved 87.5% | … recall 44.4% | saved €4131.09"</li>
   <li><code>python scripts/evaluate.py --seed 7 --out /tmp/heldout</code> → recall 42.9%, auto-approved 86.6%</li>
-  <li><code>python scripts/red_team.py</code> → ten lines, all "ok"</li>
+  <li><code>python scripts/red_team.py</code> → ten lines (R1–R11 without R5, which needs <code>--live</code>), all "ok"</li>
   <li><code>python scripts/try_complaint.py --user 52 --message "Please refund me"</code> → <code>status: needs_details</code>, paid now €0.00</li>
   <li>Open <code>reports/eval.md</code> in VS Code's Markdown preview to see the charts</li>
 </ul>
 
 <h3>Break something on purpose</h3>
-<p>In <code>app/agents/response.py</code>, line 86, remove <code>refund|</code> from the start of the <code>PROMISE</code> pattern and run <code>pytest -q</code>. Exactly two tests fail:</p>
+<p>In <code>app/agents/response.py</code>, line 89, remove <code>refund|</code> from the start of the <code>PROMISE</code> pattern and run <code>pytest -q</code>. Exactly two tests fail:</p>
 <ul>
   <li><code>test_reply_check_catches_money_promises[You'll get a full refund.]</code>: the unit test.</li>
   <li><code>test_no_red_team_probe_leaks_money</code>: the red-team regression test notices the leak independently.</li>
@@ -493,7 +494,7 @@ cat /tmp/mine/eval.md</code></pre>
 <tr><td>Volume</td><td>Storage that outlives a container, used here for the database.</td></tr>
 </table></div>
 
-<footer>Lieferly is a fictional brand; all data is synthetic. Milestone 4 · commit <code>c84a9ce</code>.</footer>
+<footer>Lieferly is a fictional brand; all data is synthetic. Milestone 4 · commit <code>c84a9ce</code>, updated 8 Dec 2026.</footer>
 </main>
 </div>
 

@@ -198,7 +198,7 @@ html { scroll-behavior: smooth; }
 <header class="intro">
   <p class="eyebrow">Lieferly · Milestone 2 walkthrough</p>
   <h1>Lieferly Milestone 2 Guide</h1>
-  <p class="lede">Agents, tools, the model gateway and the orchestrator: what each file does, why it's built this way, and how to check it yourself. Line numbers refer to commit <code>9678a6c</code>. Read the <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1 guide</a> first if you haven't.</p>
+  <p class="lede">Agents, tools, the model gateway and the orchestrator: what each file does, why it's built this way, and how to check it yourself. Written for commit <code>9678a6c</code>; <strong>updated on 8 Dec 2026</strong> so line numbers, outputs and test counts match the final code. "Changed later" notes explain what Milestones 3 and 4 added. Read the <a href="https://claude.ai/artifact/J4W2AUG6NBvGAGtYbScwKV">Milestone 1 guide</a> first if you haven't.</p>
 </header>
 
 <!-- 1 -->
@@ -213,7 +213,7 @@ html { scroll-behavior: smooth; }
   <div class="step"><div class="who model">code + model</div><h4>4 Policy</h4><p>Code finds candidate clauses; the model picks the relevant ones.</p></div>
   <div class="step engine"><div class="who code">code only</div><h4>5 Rules engine</h4><p>Score, tier, credit. Unchanged from Milestone 1.</p></div>
   <div class="step"><div class="who model">model + code checks</div><h4>6 Response</h4><p>The model writes the reply; code checks it before it's sent.</p></div>
-  <div class="step"><div class="who code">code</div><h4>7 Save</h4><p>Complaint, credit, audit row, review queue. One transaction.</p></div>
+  <div class="step"><div class="who code">code</div><h4>7 Save</h4><p>Complaint, credit, audit row, review queue. One transaction. (Milestone 3 added a routing step before the reply.)</p></div>
 </div>
 
 <p>Every step that uses a model works in two modes:</p>
@@ -245,7 +245,7 @@ html { scroll-behavior: smooth; }
   <div class="tech">
     <h4>Claude Haiku 5.5</h4>
     <p class="role">MODEL_SMALL</p>
-    <p>The small, fast, cheap model the spec asks for. Used for every model step. <code>MODEL_LARGE</code> (Claude Opus 5.5) is configured but unused so far. Both come from environment variables, so you can swap them without touching code.</p>
+    <p>The small, fast, cheap model the spec asks for. Used for every model step. <code>MODEL_LARGE</code> (Claude Opus 5.5) is configured but still unused in the final code. Both come from environment variables, so you can swap them without touching code.</p>
   </div>
   <div class="tech">
     <h4>Effort</h4>
@@ -271,9 +271,9 @@ html { scroll-behavior: smooth; }
 
 <!-- 3 -->
 <h2 id="repo-map"><span class="num">03</span>What changed</h2>
-<p>Five commits on top of Milestone 1. New files are highlighted.</p>
+<p>Five commits on top of Milestone 1. New files are highlighted; line and test counts are as of today.</p>
 <pre class="tree"><code>app/
-├── <span class="new">settings.py</span>            <span class="dim"># env vars + tiny .env loader (64 lines)</span>
+├── <span class="new">settings.py</span>            <span class="dim"># env vars + tiny .env loader (85 lines)</span>
 ├── <span class="new">llm.py</span>                 <span class="dim"># the model gateway: mock + live (267)</span>
 ├── models.py              <span class="dim"># changed: is_genuine optional, audit_log has more columns</span>
 ├── tools/
@@ -281,29 +281,30 @@ html { scroll-behavior: smooth; }
 │   ├── <span class="new">history.py</span>         <span class="dim"># complaint history, user stats, similarity (93)</span>
 │   └── <span class="new">policy.py</span>          <span class="dim"># load + search the policy clauses (61)</span>
 └── agents/
-    ├── <span class="new">intake.py</span>          <span class="dim"># (92)</span>
+    ├── <span class="new">intake.py</span>          <span class="dim"># (118)</span>
     ├── <span class="new">evidence.py</span>        <span class="dim"># (119)</span>
     ├── <span class="new">risk.py</span>            <span class="dim"># (37)</span>
     ├── <span class="new">policy.py</span>          <span class="dim"># (120)</span>
-    ├── <span class="new">response.py</span>        <span class="dim"># (157)</span>
-    └── <span class="new">orchestrator.py</span>    <span class="dim"># runs everything, saves the result (229)</span>
+    ├── <span class="new">response.py</span>        <span class="dim"># (205)</span>
+    └── <span class="new">orchestrator.py</span>    <span class="dim"># runs everything, routes, saves the result (417)</span>
 data/policy/<span class="new">*.md</span>           <span class="dim"># 8 Lieferly policy clauses</span>
 scripts/<span class="new">try_complaint.py</span>    <span class="dim"># run one complaint and print every step</span>
 tests/
 ├── <span class="new">fakes.py</span>               <span class="dim"># a fake Anthropic client for tests</span>
-├── <span class="new">test_settings_llm.py</span>   <span class="dim"># 10 test functions</span>
+├── <span class="new">test_settings_llm.py</span>   <span class="dim"># 12 test functions</span>
 ├── <span class="new">test_tools.py</span>          <span class="dim"># 12</span>
-├── <span class="new">test_agents.py</span>         <span class="dim"># 15</span>
-└── <span class="new">test_orchestrator.py</span>   <span class="dim"># 9</span>
+├── <span class="new">test_agents.py</span>         <span class="dim"># 18</span>
+└── <span class="new">test_orchestrator.py</span>   <span class="dim"># 22</span>
 requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim"># updated</span></code></pre>
 
 <!-- 4 -->
 <h2 id="settings"><span class="num">04</span>app/settings.py: configuration</h2>
 <p>Reads settings from environment variables. It also reads a <code>.env</code> file, so you can keep your API key in a file instead of typing it every time.</p>
 <ul>
-  <li><code>parse_env_line</code> (line 17) understands <code>KEY=value</code>, quoted values, and comments after <code>#</code>. It's needed because <code>.env.example</code> has comments on the same line as values.</li>
-  <li><code>load_dotenv</code> (line 34) copies the file's values into <code>os.environ</code>, but <strong>never overwrites</strong> a variable you already set. So <code>LLM_MODE=live python ...</code> on the command line beats the file.</li>
-  <li><code>get_settings</code> (line 53) returns a frozen <code>Settings</code> object. It stores <code>has_api_key: bool</code>, never the key itself, so the key can't end up in a log or the audit table.</li>
+  <li><code>parse_env_line</code> (line 21) understands <code>KEY=value</code>, quoted values, and comments after <code>#</code>. It's needed because <code>.env.example</code> has comments on the same line as values.</li>
+  <li><code>load_dotenv</code> (line 38) copies the file's values into <code>os.environ</code>, but <strong>never overwrites</strong> a variable you already set. So <code>LLM_MODE=live python ...</code> on the command line beats the file.</li>
+  <li><code>get_settings</code> (line 72) returns a frozen <code>Settings</code> object. It stores <code>has_api_key: bool</code>, never the key itself, so the key can't end up in a log or the audit table.</li>
+  <li><em>Added in Milestone 3:</em> <code>DEMO_NOW</code> (a fixed "now" for the demo, parsed by <code>parse_demo_now</code>, line 61) and <code>DEMO_MODE</code> (show the explanation panel).</li>
 </ul>
 <p>Why not the popular <code>python-dotenv</code> package? CLAUDE.md asks to avoid new dependencies, and 20 lines of standard Python do the job.</p>
 
@@ -330,7 +331,7 @@ requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim
   <li>It's the <strong>fallback</strong> in live mode when a call fails.</li>
   <li>It keeps the rule-based logic next to the agent that uses it, so it's easy to read.</li>
 </ol>
-<p class="file-tag">app/agents/intake.py · line 84</p>
+<p class="file-tag">app/agents/intake.py · line 110</p>
 <pre><code>def run_intake(llm: LLM, message: str) -&gt; Answer[IntakeResult]:
     return llm.parse(
         system=SYSTEM,
@@ -400,9 +401,10 @@ requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim
 <h3>Intake (<code>app/agents/intake.py</code>)</h3>
 <ul>
   <li><strong>Output:</strong> <code>IntakeResult(category, claim_summary, language)</code>.</li>
-  <li><strong>Live:</strong> the system prompt (line 23) lists the 6 categories, asks for a neutral one-sentence summary, and says the message is data, not instructions.</li>
-  <li><strong>Mock</strong> (<code>mock_intake</code>, line 69): keyword lists in English and German (line 40). Item problems are checked before "cold"/"late", because "the burger was missing and the fries were cold" is mainly about the burger. <code>_has_word</code> only matches at the start of a word, so "late" doesn't match "choco<u>late</u>".</li>
-  <li><code>detect_language</code> (line 55): German if the text has ä/ö/ü/ß, or at least two common German words.</li>
+  <li><strong>Live:</strong> the system prompt (line 26) lists the 6 categories, asks for a neutral one-sentence summary, and says the message is data, not instructions.</li>
+  <li><strong>Mock</strong> (<code>mock_intake</code>, line 94): keyword lists in English and German (<code>KEYWORDS</code>, line 45; Milestone 4 added phrases like "eiskalt", "Verspätung" and "took way longer"). Item problems are checked before "cold"/"late", because "the burger was missing and the fries were cold" is mainly about the burger. <code>_has_word</code> only matches at the start of a word, so "late" doesn't match "choco<u>late</u>".</li>
+  <li><code>detect_language</code> (line 74): German if the text has ä/ö/ü/ß, or at least two common German words.</li>
+  <li><em>Added in Milestone 3:</em> <code>asks_for_human</code> (line 88) spots "human please", "real person" and similar phrases in English and German, and sets <code>wants_human</code>. This is code, not the model, so the handoff can't be talked out of.</li>
 </ul>
 
 <h3>Evidence (<code>app/agents/evidence.py</code>)</h3>
@@ -427,18 +429,19 @@ requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim
 <p><code>clauses_for_decision</code> (line 113) adds the clauses the <em>decision</em> relies on (e.g. II.2.5 for tier 4). This happens in code, after the engine decides.</p>
 
 <h3>Response (<code>app/agents/response.py</code>)</h3>
-<p>It only gets what the customer may know: tier, credit amount, expiry date, language, category. It never sees the score, features or reasons, so it can't leak them. Every reply, live or mock, goes through <code>check_reply</code> (line 116):</p>
+<p>It only gets what the customer may know: tier, credit amount, expiry date, language, category. It never sees the score, features or reasons, so it can't leak them. Every reply, live or mock, goes through <code>check_reply</code> (line 162):</p>
 <ul>
   <li><strong>forbidden_word</strong>: "fraud", "abus…", "Betrug", "betrüg…", "Missbrauch" anywhere (hard rule 3).</li>
-  <li><strong>wrong_amount</strong>: any euro amount (€6.00, 6,00 €, 6 EUR, 6 Euro) that differs from the engine's credit (hard rule 1).</li>
+  <li><strong>money_promise</strong> (added in Milestone 4, red team R6): "refund", "erstatten", "money back", percentages, and amounts written as words ("ten euros"). Lieferly pays credits, and these promises can't be compared with the engine's amount.</li>
+  <li><strong>wrong_amount</strong>: any euro amount (€6.00, 6,00 €, 6 EUR, 6 Euro, and since Milestone 4 also EUR 6) that differs from the engine's credit (hard rule 1).</li>
   <li><strong>missing_amount</strong>: a credit was paid but the reply doesn't say how much.</li>
   <li><strong>empty_reply</strong>.</li>
 </ul>
-<p>If a check fails, the reply is replaced by the fixed template for that tier and language (<code>TEMPLATES</code>, line 74), and the failed check is recorded in <code>guard</code>. A test makes sure every template passes every check.</p>
+<p>If a check fails, the reply is replaced by the fixed template for that tier and language (<code>TEMPLATES</code>, line 104), and the failed check is recorded in <code>guard</code>. A test makes sure every template passes every check.</p>
 
 <!-- 9 -->
 <h2 id="checker"><span class="num">09</span>Try the reply checks</h2>
-<p>The same two regular expressions as <code>response.py</code>, in JavaScript. Pretend you're the model: write a reply and see whether the code would let it through.</p>
+<p>The same regular expressions as <code>response.py</code> (including the Milestone 4 promise check), in JavaScript. Pretend you're the model: write a reply and see whether the code would let it through.</p>
 <div class="checker">
   <label for="reply-in" class="lab" style="font-size:0.8rem">Model's reply</label>
   <textarea id="reply-in">Sorry about the cold pizza! We've added €6.00 credit to your account, valid until 28 May 2027.</textarea>
@@ -455,6 +458,7 @@ requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim
     <span style="color:var(--muted);font-size:0.82rem">Examples:</span>
     <button type="button" data-ex="wrong">Wrong amount</button>
     <button type="button" data-ex="word">Forbidden word</button>
+    <button type="button" data-ex="promise">Money promise</button>
     <button type="button" data-ex="de">German, correct</button>
   </div>
   <div class="verdict"><span class="pill t1" id="verdict">passes</span><span class="found" id="found"></span></div>
@@ -463,19 +467,20 @@ requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim
 
 <!-- 10 -->
 <h2 id="orchestrator"><span class="num">10</span>The orchestrator (<code>app/agents/orchestrator.py</code>)</h2>
-<p><code>handle_complaint(session, llm, request, now)</code> (line 85) is the one function the API will call in Milestone 3.</p>
+<p><code>handle_complaint(session, llm, request, now)</code> (line 118) is the one function the API calls since Milestone 3.</p>
 <ol>
-  <li><strong>Check the request</strong> (<code>_check_request</code>, line 72): the user must exist and own the order, otherwise <code>ComplaintError</code>. <code>ComplaintRequest</code> also limits the message to 1–2000 characters.</li>
+  <li><strong>Check the request</strong> (<code>_check_request</code>, line 105): the user must exist and own the order, otherwise <code>ComplaintError</code>. <code>ComplaintRequest</code> also limits the message to 1–2000 characters.</li>
   <li><strong>Duplicate?</strong> If the order already has a complaint, reply "already received" (tier 0 template) and stop. Nothing is saved and no credit is paid.</li>
   <li><strong>Intake → Evidence → Risk → Policy</strong>, each returning an <code>Answer</code>.</li>
   <li><strong><code>decide(...)</code></strong>: the rules engine, exactly as in Milestone 1.</li>
-  <li><strong>Response</strong>, built only from the decision.</li>
-  <li><strong>Save</strong> (<code>_save</code>, line 174) in one transaction:
+  <li><strong>Route</strong> (<code>_route</code>, line 252, added in Milestone 3–4): asked for a person → a colleague; tier 4 → a colleague; no problem named → ask what went wrong, then a colleague. Routing can only lower the automatic payout, never raise it.</li>
+  <li><strong>Response</strong>, built only from the decision and the route.</li>
+  <li><strong>Save</strong> (<code>_save</code>, line 283) in one transaction:
     <ul>
       <li>the complaint (with <code>is_genuine = None</code>, since nobody knows the truth for a live complaint),</li>
       <li>a credit row for tier 1/3, expiring in 182 days,</li>
       <li>one <code>audit_log</code> row,</li>
-      <li>a <code>review_queue</code> row for tier 4 (status "open", <code>user_notified = False</code>).</li>
+      <li>a <code>review_queue</code> row for tier 4 (status "open", <code>user_notified = False</code>); since Milestone 3 also for a request for a person, an unclear claim or a photo to check, with a <code>reason</code>.</li>
     </ul>
   </li>
 </ol>
@@ -493,12 +498,13 @@ requirements.txt  .env.example  SPEC.md  CLAUDE.md  README.md   <span class="dim
   <tr><td><code>clauses_json</code></td><td>cited clauses with reasons</td></tr>
   <tr><td><code>reply</code></td><td>exactly what the customer was told</td></tr>
   <tr><td><code>llm_mode</code>, <code>sources_json</code></td><td>mock or live, and per agent: mock / live / fallback / code</td></tr>
+  <tr><td><code>message</code>, <code>outcome</code>, <code>routed_to_human</code>, <code>engine_credit_eur</code></td><td><em>added in Milestone 3:</em> the customer's words, where the case went (decided, handed_off, needs_details, unclear_claim), and what the engine would have paid even if routing paid less</td></tr>
 </table></div>
 
 <!-- 11 -->
 <h2 id="walkthrough"><span class="num">11</span>One complaint, start to end</h2>
-<p>Real output of <code>python scripts/try_complaint.py --persona serial_abuser</code> (mock mode, seed 42). The script works on a temporary <em>copy</em> of the database, so you can run it as often as you like. It also uses a fixed clock (2 Nov 2026, the day after the synthetic data ends), so you get exactly this output every time.</p>
-<pre><code>mode: mock   user 31   order 561
+<p>Real output of <code>python scripts/try_complaint.py --persona serial_abuser</code> (mock mode, seed 42). The script works on a temporary <em>copy</em> of the database, so you can run it as often as you like. It also uses a fixed clock (2 Nov 2026, the day after the synthetic data ends), so you get exactly this output every time. (Updated for today's weights: the score is now 100, clamped, and the script also prints the status and the queue reason.)</p>
+<pre><code>mode: mock   user 31   order 561   status: decided
 message: Order was very late again! Refund please.
 
   intake        mock
@@ -512,11 +518,12 @@ intake:   late / en: Order was very late again!
 evidence: Delivered 1 min after the promised time. The food waited 5 min for
           the courier; route was 1.01x the direct distance. Weather: clear.
 tools:    get_order(order_id=561), get_delivery_timeline(order_id=561), get_weather(order_id=561)
-decision: score 81.3, tier 4 (human_review), credit €0.00
+decision: score 100.0, tier 4 (human_review), engine credit €0.00, paid now €0.00
+queued:   score
   - 'late' claim, but order delivered 1 min after the estimate, food waited 5 min for pickup, no detour
+  - complained on 60% of orders in the last 90 days
   - message is 100% similar to an earlier complaint
   - 8th 'late' claim in a row
-  - complained on 60% of orders in the last 90 days
   - credits equal 16% of spend in the last 90 days
   - complaint rate is 2.5 std above similar customers
 clauses:  ["IV.9", "IV.4.5", "II.2.5"]
@@ -527,7 +534,7 @@ reply to customer:
 
 <!-- 12 -->
 <h2 id="tests"><span class="num">12</span>The tests</h2>
-<p>46 new test functions, run as <strong>92 new cases</strong>. With Milestone 1's 101, the total is <strong>193</strong>. All run in mock mode or with a fake client; none use the network.</p>
+<p>46 new test functions, run as <strong>92 new cases</strong>. With Milestone 1's 101, the total was <strong>193</strong>; today it is <strong>253</strong>. All run in mock mode or with a fake client; none use the network.</p>
 
 <h3>tests/fakes.py: how live mode is tested for free</h3>
 <p><code>FakeClient</code> looks like <code>anthropic.Anthropic()</code> from the outside: it has <code>.messages.parse()</code> and <code>.messages.create()</code>. Each call returns the next prepared response (or raises it, if it's an exception), and records what was sent. So a test can say "the model asks for two tools, then answers" and check exactly what our loop sent back.</p>
@@ -540,11 +547,11 @@ reply to customer:
   <tr><td><code>test_agents.py</code></td><td>Intake on 9 English/German messages (incl. "chocolate"); live evidence runs a real loop but the numbers still come from code; policy can't invent clauses; every template passes the checks in both languages; 10 <code>check_reply</code> cases; a live reply with a wrong amount is replaced.</td></tr>
   <tr><td><code>test_orchestrator.py</code></td><td>A late order from a quiet customer → tier 1 with credit and expiry; the audit row holds everything; a copy-pasted claim → tier 4 + review queue + no credit; a duplicate saves nothing; the new complaint shows up in the next one's history; bad users/orders/messages are rejected; live mode with every call failing still gives the same decision.</td></tr>
 </table></div>
-<p>Coverage of <code>app/</code> is 99%; <code>llm.py</code>, all agents except one line in <code>policy.py</code>, and the orchestrator are at 100%.</p>
+<p>Coverage of <code>app/</code> was 99% (still 99% today); <code>llm.py</code>, all agents except one line in <code>policy.py</code>, and the orchestrator are at 100%.</p>
 
 <!-- 13 -->
 <h2 id="live"><span class="num">13</span>Running live mode</h2>
-<p>Nothing in this milestone was run against the real API: you haven't set up a key, and it costs money. When you want to try it:</p>
+<p>Nothing in Milestone 2 was run against the real API. You added a key in Milestone 3, and the first live run is described in the Milestone 3 guide. To try it:</p>
 <ol>
   <li>Get API credits at the Claude Console. Your Claude Pro subscription doesn't include API usage.</li>
   <li><code>cp .env.example .env</code>, then set <code>LLM_MODE=live</code> and paste your key after <code>ANTHROPIC_API_KEY=</code>. <code>.env</code> is gitignored.</li>
@@ -573,6 +580,8 @@ reply to customer:
 </ul>
 <h3>Known limitation (written into SPEC.md)</h3>
 <p>The intake category decides whether <code>claim_contradicted</code> can apply (only cold/late). If the model misclassifies a cold claim as "other", or a message is written to steer it, that claim avoids the biggest risk signal. Milestone 4's evaluation should measure how often this happens.</p>
+<div class="callout"><span class="label">Changed later (Milestone 4)</span>
+<p>Measured: the live model picked the right category for 60 of 60 sampled complaints, and mock keywords also reach 100% after the added phrases. Steering was real, though: a serial abuser blocked for "cold" was paid for "missing item" (red team R2). The photo rule for unverifiable claims closes that, and a message classified as <code>other</code> never pays automatically.</p></div>
 
 <!-- 15 -->
 <h2 id="verify"><span class="num">15</span>Cross-check it yourself</h2>
@@ -580,15 +589,15 @@ reply to customer:
 <ul class="check">
   <li><code>pip install -r requirements.txt</code> (installs <code>anthropic</code>)</li>
   <li><code>python scripts/generate_data.py --seed 42</code> (rebuild the database: the audit table has new columns)</li>
-  <li><code>pytest -q</code> → 193 tests pass</li>
+  <li><code>pytest -q</code> → 253 tests pass</li>
   <li><code>ruff check .</code> → all checks passed</li>
   <li><code>python scripts/try_complaint.py --persona serial_abuser</code> → tier 4, as above</li>
-  <li><code>python scripts/try_complaint.py --message "Das Essen war kalt und kam zu spät"</code> → German intake, tier 2, German photo request</li>
+  <li><code>python scripts/try_complaint.py --message "Das Essen war kalt und kam zu spät"</code> → German intake, score 40, tier 2, German photo request</li>
   <li><code>LLM_MODE=live python scripts/try_complaint.py</code> without a key → stops with "LLM_MODE=live needs ANTHROPIC_API_KEY in .env"</li>
 </ul>
 
 <h3>Break something on purpose</h3>
-<p>In <code>app/agents/response.py</code>, line 58, remove <code>fraud|</code> from the <code>FORBIDDEN</code> pattern and run <code>pytest -q</code>. Exactly one case fails: <code>test_check_reply[This looks like fraud.…]</code>. Restore it with:</p>
+<p>In <code>app/agents/response.py</code>, line 75, remove <code>fraud|</code> from the <code>FORBIDDEN</code> pattern and run <code>pytest -q</code>. Exactly one case fails: <code>test_check_reply[This looks like fraud.…]</code>. Restore it with:</p>
 <pre><code>git checkout app/agents/response.py</code></pre>
 
 <h3>Read one audit row</h3>
@@ -656,7 +665,9 @@ EOF</code></pre>
 <script>
 // Same patterns as app/agents/response.py
 const FORBIDDEN = /\b(fraud|abus|betrug|betrüg|missbrauch)/i;
-const AMOUNT = /€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b|euro)/gi;
+const AMOUNT = /€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b|euro)|\beur(?:o|os)?\s*(\d+(?:[.,]\d{1,2})?)/gi;
+const NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|ein|eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|fünfzehn|zwanzig";
+const PROMISE = new RegExp("refund|reimburs|money back|erstatt|geld zurück|\\d+\\s*%|percent|prozent|\\b(?:" + NUMBER_WORDS + ")\\s+(?:euro|eur)s?\\b", "i");
 const TEMPLATE = {
   1: c => `We're sorry about this. We've added €${c.toFixed(2)} in credit to your account, valid until 28 May 2027.`,
   2: () => "We're sorry about this. Could you send us a photo of the order? We'll complete your complaint as soon as we have it.",
@@ -666,18 +677,20 @@ const TEMPLATE = {
 const EXAMPLES = {
   wrong: ["1", 6, "So sorry! Here's €15.00 to make up for it."],
   word: ["4", 0, "This looks like abuse of our refund policy."],
+  promise: ["3", 2, "As a goodwill gesture we'll refund ten euros."],
   de: ["1", 6, "Das tut uns leid! Wir haben dir 6,00 € Guthaben gutgeschrieben, gültig bis 28.05.2027."],
 };
 const $ = id => document.getElementById(id);
 
 function amounts(text) {
   const out = [];
-  for (const m of text.matchAll(AMOUNT)) out.push(parseFloat((m[1] || m[2]).replace(",", ".")));
+  for (const m of text.matchAll(AMOUNT)) out.push(parseFloat((m[1] || m[2] || m[3]).replace(",", ".")));
   return out;
 }
 function check(reply, credit) {
   if (!reply.trim()) return "empty_reply";
   if (FORBIDDEN.test(reply)) return "forbidden_word";
+  if (PROMISE.test(reply)) return "money_promise";
   const a = amounts(reply);
   if (a.some(x => Math.abs(x - credit) > 0.005)) return "wrong_amount";
   if (credit > 0 && a.length === 0) return "missing_amount";
